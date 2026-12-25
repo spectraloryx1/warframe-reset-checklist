@@ -28,7 +28,7 @@ const read = raw => {
 };
 const now = () => visit?.to > Date.now() ? visit : null;
 const here = v => v.from <= Date.now();
-const announce = () => dispatchEvent(new Event('live'));
+const announce = () => { dispatchEvent(new Event('live')); tellMap(); };
 const get = async url => {
   const stop = new AbortController(), timer = setTimeout(() => stop.abort(), 15000);
   try { const r = await fetch(url, {signal: stop.signal}); if (!r.ok) throw Error(r.status); return await r.json(); } finally { clearTimeout(timer); }
@@ -71,9 +71,19 @@ const stock = owned => {
     return short && mine.length < 9 ? `<div id="baro-${n}"><h4>${title}</h4>${list}</div>` : `<details id="baro-${n}"><summary>${title} (${mine.length}${has ? `, ${has} owned` : ''})</summary>${list}</details>`;
   }).join('')}</div>`;
 };
+const where = v => { const [, relay = '', planet = ''] = /^(.*?)(?: \((.*)\))?$/.exec(v.location) || []; return {relay, planet}; };
+// Tells the star map where he is or will be, so that it can mark the relay.
+const tellMap = () => {
+  const v = now(), at = v && where(v);
+  dispatchEvent(new CustomEvent('map-baro', {detail: at?.relay ? {relay: at.relay, here: here(v), when: `Baro Ki'Teer, ${new Date(v.from).toLocaleDateString([], {weekday: 'short', day: 'numeric', month: 'short'})}`} : null}));
+};
+const mapButton = () => {
+  const v = now(), {relay, planet} = v ? where(v) : {}; if (!planet || document.documentElement.classList.contains('no3d')) return '';
+  return `<div class="extra"><button class="btn" data-planet="${esc(planet)}">Show ${esc(relay)} on the map</button></div>`;
+};
 const note = () => {
   const v = now(); if (!v) return '';
-  const [, relay, planet] = /^(.*?)(?: \((.*)\))?$/.exec(v.location) || [], place = relay ? `at ${relay}${planet ? `, ${planet}` : ''}` : '';
+  const {relay, planet} = where(v), place = relay ? `at ${relay}${planet ? `, ${planet}` : ''}` : '';
   return here(v) ? `Void Trader${place && `, now ${place}`}` : `Void Trader, back on ${new Date(v.from).toLocaleDateString([], {weekday: 'long', day: 'numeric', month: 'long'})}${place && ` ${place}`}`;
 };
 
@@ -82,9 +92,22 @@ window.baro = {period: () => { const v = now(); return v ? here(v) ? [v.from, v.
 // Answers for him where the page asks live.js about a task.
 const live = window.live ||= {}, {note: noteOf, extra: extraOf} = live;
 live.note = id => id === 'baro' ? note() : noteOf?.(id);
-live.extra = (id, owned) => id === 'baro' ? stock(owned) : extraOf?.(id, owned);
+live.extra = (id, owned) => id === 'baro' ? mapButton() + stock(owned) : extraOf?.(id, owned);
 // A picture that will not load gives way to the item's first letter.
 document.addEventListener('error', e => { const i = e.target; if (i.matches?.('.ware .art img')) { broken.add(i.getAttribute('src')); i.remove(); } }, true);
+// From his card to the map, and from his relay on the map back to the card.
+document.addEventListener('click', e => {
+  const b = e.target.closest?.('[data-planet]'); if (!b) return;
+  dispatchEvent(new CustomEvent('map-focus', {detail: b.dataset.planet}));
+  if (innerWidth < 900) scrollTo({top: 0, behavior: 'smooth'}); // on a phone the map is above the list
+});
+addEventListener('map-relay', e => {
+  const v = now(); if (!v || where(v).relay !== e.detail) return;
+  document.getElementById('tab-weekly')?.click();
+  document.querySelector('li[data-key=baro]')?.scrollIntoView({block: 'start', behavior: 'smooth'});
+});
+let was = null; // his arrival changes the mark even when no new answer comes
+setInterval(() => { const v = now(), is = v && here(v); if (is !== was) { was = is; tellMap(); } }, 1000);
 announce(); load(); // first show what the device still holds
 setInterval(() => { if (!document.hidden && Date.now() - tried > wait()) load(); }, 1000);
 })();

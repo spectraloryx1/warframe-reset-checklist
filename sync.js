@@ -207,8 +207,8 @@ document.head.insertAdjacentHTML('beforeend', `<style>
 </style>`);
 document.getElementById('space').insertAdjacentHTML('beforeend', '<button class="btn" id="acct" aria-haspopup="dialog"><i aria-hidden="true"></i><span></span></button>');
 document.body.insertAdjacentHTML('beforeend', '<dialog id="panel" aria-labelledby="panel-h"><header><h2 id="panel-h" tabindex="-1"></h2><button class="btn" type="button" aria-label="Close">×</button></header><form></form></dialog>');
-dispatchEvent(new Event('map-size'));
 const btn = document.getElementById('acct'), box = document.getElementById('panel'), form = box.querySelector('form'), stored = document.getElementById('stored');
+new ResizeObserver(() => dispatchEvent(new Event('map-size'))).observe(btn); // names on the map keep off the button, whatever it says
 let view = '', working = false;
 
 const status = () => {

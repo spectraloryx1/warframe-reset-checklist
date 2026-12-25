@@ -35,6 +35,7 @@ body{margin:0;color:var(--ink);font:16px/1.4 Roboto,system-ui,sans-serif;overflo
 #tags{text-transform:uppercase;position:fixed;inset:0;pointer-events:none;overflow:hidden;font:500 16px/1 var(--map);letter-spacing:.24em;color:#e4e3d8;text-shadow:0 0 6px #000,0 1px 2px #000}
 #tags span{position:absolute;left:0;top:0;white-space:nowrap;opacity:0;transition:opacity .3s}
 #tags .won{color:#fff3d0}
+#tags .relay{display:flex;align-items:center;gap:7px;font-size:13px;letter-spacing:.12em;color:#c9d8e6}#tags .relay i{font-style:normal;display:grid;gap:3px}#tags .relay b{font-weight:500}#tags .relay svg{width:15px;height:23px;flex:none;filter:drop-shadow(0 0 5px #000)}#tags .baro{color:#fff}
 #space{position:relative;z-index:1;height:44vh;height:44svh;min-height:290px;pointer-events:none;padding:calc(14px + var(--top)) 16px 0}
 h1{margin:0;font:500 20px/1.1 var(--map);letter-spacing:.1em;text-shadow:0 1px 6px #000}
 button,input,select{font:inherit;color:inherit}
@@ -405,11 +406,11 @@ if(hot?.ready)hot.ready(start);else start(hot?.data);
 }
 </script>
 <script src="three-0.159.0.min.js"></script>
-<script src="map.js?v=4"></script>
+<script src="map.js?v=5"></script>
 <script src="calendar.js?v=1"></script>
 <script src="live.js?v=5"></script>
-<script src="baro.js?v=1"></script>
+<script src="baro.js?v=2"></script>
 <script src="sync-config.js?v=3"></script>
-<script src="sync.js?v=2"></script>
+<script src="sync.js?v=3"></script>
 </body>
 </html>
