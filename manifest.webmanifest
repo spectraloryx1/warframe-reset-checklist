@@ -1,0 +1,9 @@
+{
+  "name": "Warframe reset checklist",
+  "short_name": "WF Checklist",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#04100f",
+  "theme_color": "#160638",
+  "icons": [{"src": "img/icon.png", "sizes": "512x512", "type": "image/png"}]
+}

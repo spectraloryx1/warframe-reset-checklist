@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Warframe reset checklist</title>
+<meta name="claude:search" content="A checklist of Warframe daily and weekly tasks with countdowns to each reset in local time. Tick tasks off, and ticks clear themselves when the game resets. Add your own tasks, or hide and remove ones you skip. Looks like the in-game star map: a live 3D Origin System you can turn, beside an indigo panel of tasks with game art. Finishing tasks marks planets with gold laurels. Also a dailies and weeklies tracker, reset timer, to-do list.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="icon" href="img/icon.png">
+<link rel="apple-touch-icon" href="img/icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#160638">
+<meta name="apple-mobile-web-app-title" content="WF Checklist">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Marcellus+SC&family=Roboto:wght@400;500;700&family=Unica+One&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#04100f;--panel:#1f0a4ff2;--deep:#160638;--edge:#6a4cae;--lilac:#c9a9ff;--mute:#a68fd2;--ink:#f8f0cf;--gold:#e9c877;--red:#ff4a3d;--title:"Unica One","Arial Narrow",sans-serif;--map:"Marcellus SC",Georgia,serif;--top:env(safe-area-inset-top,0px);--foot:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html{background:var(--bg)}
+body{margin:0;color:var(--ink);font:16px/1.4 Roboto,system-ui,sans-serif;overflow-x:clip;-webkit-text-size-adjust:100%}
+#map{position:fixed;inset:0;width:100%;height:100vh;height:100lvh;touch-action:pan-y;cursor:grab}
+.no3d #map,.no3d #tags{display:none}
+.no3d body{background:#04100f url(img/system.webp) 50% 0/cover fixed}
+#tags{text-transform:uppercase;position:fixed;inset:0;pointer-events:none;overflow:hidden;font:15px/1 var(--map);letter-spacing:.2em;color:#e4e3d8;text-shadow:0 0 6px #000,0 1px 2px #000}
+#tags span{position:absolute;left:0;top:0;white-space:nowrap;opacity:0;transition:opacity .3s}
+#tags svg{width:24px;height:16px;margin-right:8px;vertical-align:-3px;color:#8d9a94;opacity:.45}
+#tags .won svg{color:var(--gold);opacity:1;filter:drop-shadow(0 0 4px #e9c87799)}
+#tags .won{color:#fff3d0}
+#space{position:relative;z-index:1;height:44vh;height:44svh;min-height:290px;pointer-events:none;padding:calc(14px + var(--top)) 16px 0}
+h1{margin:0;font:400 20px/1.1 var(--map);letter-spacing:.08em;text-shadow:0 1px 6px #000}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+main{position:relative;background:var(--panel);border-top:1px solid var(--edge);padding-bottom:calc(84px + var(--foot));min-height:60vh}
+.tabs{position:sticky;top:0;z-index:4;display:grid;grid-template-columns:1fr 1fr;background:var(--deep);padding-top:0;border-bottom:1px solid var(--edge)}
+.tabs button{position:relative;display:grid;grid-template-columns:30px minmax(0,1fr);gap:0 10px;align-items:center;text-align:start;min-height:64px;padding:8px 12px;border:0;border-bottom:4px solid transparent;background:none;color:var(--mute)}
+.tabs button+button{border-left:1px solid var(--edge)}
+.tabs svg{grid-row:span 2;width:30px;height:30px;fill:none;stroke:currentColor;stroke-width:1.8}
+.tabs span{font-size:14px;line-height:1.2}
+.tabs b{font:400 clamp(16px,5.2vw,25px)/1 var(--title);font-variant-numeric:tabular-nums;white-space:nowrap}
+.tabs i{position:absolute;top:0;right:0;min-width:26px;padding:3px 6px;background:#4c2a92;color:#fff;font:600 14px/1.2 Roboto,sans-serif;text-align:center}
+.tabs [aria-selected=true]{color:var(--ink);background:#3b1a80;border-bottom-color:var(--lilac)}
+.tabs button:focus-visible{outline-offset:-4px}
+.tabs:has(#tab-fissures:not([hidden])){grid-template-columns:repeat(3,minmax(0,1fr))}
+.chips{display:flex;gap:8px;margin-bottom:4px}.chips .btn{padding:0 clamp(6px,2.4vw,16px);font-size:clamp(13px,3.6vw,15px);white-space:nowrap}
+.fis{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;align-items:center;flex:1;min-height:64px;padding:9px 14px;border:0;background:none;text-align:start}
+.fis small{font-size:14px;color:#c3b1e6}.fis b{font:400 24px/1 var(--title);color:var(--gold);font-variant-numeric:tabular-nums;grid-row:span 2;grid-column:2;grid-row-start:1}
+.fis:focus-visible{outline-offset:-3px}
+.tier{display:flex;align-items:center;gap:10px;margin:20px 0 8px;font:400 34px/1 var(--title);color:var(--lilac);text-transform:uppercase}.tier img{width:46px;height:46px;object-fit:contain}
+section{padding:0 14px;container-type:inline-size}
+.top{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin:16px 0 12px;padding-bottom:9px;border-bottom:2px solid;border-image:linear-gradient(90deg,var(--lilac),#6a4cae33) 1}
+h2{margin:0;font:700 19px/1.2 Roboto,sans-serif;color:var(--lilac);text-transform:uppercase}
+.top span{font-variant-numeric:tabular-nums}
+h3{margin:22px 0 8px;font:700 17px/1.2 Roboto,sans-serif;color:var(--mute);text-transform:uppercase}
+ul{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:8px}
+li{position:relative;flex:1 1 100%;display:flex;flex-direction:column;--card:#2a1063;background:var(--card);border:1px solid var(--edge)}
+@container(min-width:600px){li{flex-basis:calc(50% - 4px)}li.big{flex-basis:100%}}
+.task{position:relative;display:grid;grid-template-columns:92px minmax(0,1fr) auto;gap:14px;align-items:center;flex:1;width:100%;min-height:92px;padding:0 12px 0 0;border:0;background:none;text-align:start}
+.task:focus-visible{outline-offset:-3px}
+.pic{align-self:stretch;position:relative;overflow:hidden;min-height:92px;border-right:1px solid var(--edge)}
+.pic img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.pop .pic{background:radial-gradient(circle,#a87bff 0,#4b2394 45%,#1d0a48 78%)}
+.pop .pic img{object-fit:contain;padding:5px}
+.txt{padding:10px 0;overflow-wrap:anywhere}
+.nm{font-weight:500;font-size:18px;line-height:1.2}
+.txt small{display:block;margin-top:3px;font-size:14px;line-height:1.3;color:#c3b1e6}
+.txt small[data-clock]{color:var(--gold);font-variant-numeric:tabular-nums}
+.box{width:44px;height:44px;display:grid;place-items:center;color:var(--mute);position:relative}
+.box svg{grid-area:1/1;width:44px;height:44px;fill:none;stroke:currentColor;stroke-width:2}
+.box .won{fill:currentColor;stroke:none;visibility:hidden}
+.box em{grid-area:1/1;font:400 22px/1 var(--title)}
+.part .box{color:var(--lilac)}
+.done .box{color:var(--gold)}.done .ring{visibility:hidden}.done .box .won{visibility:visible}
+.done{--card:#1a083e;border-color:#4a3480}
+.done .pic img{filter:grayscale(.85) brightness(.6)}
+.done .nm{color:var(--gold)}
+.slam .box{animation:slam .45s cubic-bezier(.2,1.5,.4,1)}
+.slam{animation:lit .8s}
+@keyframes slam{from{transform:scale(3.4);opacity:0}}
+@keyframes lit{from{background:#e9c877}}
+.pips{display:flex;gap:5px;margin-top:8px}.pips i{height:8px;flex:0 1 34px;background:#0d0325;border:1px solid var(--edge);transform:skewX(-24deg)}.pips i.f{background:var(--gold);border-color:var(--gold)}
+.big .task{grid-template-columns:minmax(0,1fr) auto;padding:0 14px 0 16px}
+.big .pic{grid-column:1/-1;height:clamp(150px,34cqw,230px);margin:0 -14px 0 -16px;border:0}
+.big .pic img{object-position:50% 42%}
+.big .pic::after{content:"";position:absolute;inset:0;background:linear-gradient(#0000 40%,var(--card) 97%)}
+.big.pop .pic img{object-fit:contain;object-position:86% 50%;padding:0;filter:drop-shadow(0 0 18px #000)}
+.big .txt{margin-top:-52px;position:relative;padding:0 0 14px}.big .box{align-self:end;margin-bottom:12px;position:relative}.big .txt,.big .box{z-index:1}
+.big .nm{font:400 clamp(38px,8.6cqw,58px)/.95 var(--title);color:var(--lilac);text-transform:uppercase;text-shadow:0 0 14px #160638,0 2px 4px #160638}
+.big .txt small{font-size:16px;color:var(--ink)}.big .txt small[data-clock]{color:var(--gold)}
+.big.done .nm{color:var(--gold)}
+.off .pic{opacity:.35}.off .nm::after{content:" (hidden)";color:#c3b1e6;font-weight:400}
+.acts{display:flex;gap:8px;padding:8px 10px;border-top:1px solid var(--edge)}
+.btn{min-height:46px;padding:0 16px;border:1px solid var(--edge);background:#2d1268;color:#d9c8ff;font-weight:700;text-transform:uppercase;font-size:15px}
+.btn[aria-pressed=true],.btn[aria-expanded=true],.go{background:var(--lilac);border-color:var(--lilac);color:#1a083e}
+.bar{position:fixed;z-index:5;left:0;right:0;bottom:0;display:flex;gap:8px;padding:10px 14px calc(10px + var(--foot));background:var(--deep);border-top:1px solid var(--edge)}
+.bar .btn{flex:1;padding:0 6px}
+form{display:grid;gap:14px;margin:14px 14px 0;padding:16px;background:var(--deep);border:1px solid var(--lilac)}
+label{display:grid;gap:4px;font-size:15px;color:#d9c8ff}
+input,select{width:100%;height:48px;padding:0 12px;border:1px solid var(--mute);border-radius:0;background:#0d0325;color:var(--ink);font-size:16px}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.empty{font:400 34px/1.05 var(--title);color:var(--gold);padding:26px 0;margin:0}
+#restore{margin:18px 14px 0}#warn{margin:14px}
+footer{margin:30px 14px 0;padding-top:14px;border-top:1px solid var(--edge);font-size:14px;color:#c3b1e6}
+footer p{margin:0 0 8px}a{color:var(--lilac)}
+#toast{position:fixed;z-index:6;left:14px;right:14px;bottom:calc(76px + var(--foot));max-width:460px;margin:auto;display:flex;justify-content:space-between;align-items:center;gap:12px;padding:6px 8px 6px 18px;background:#0d0325;border:1px solid var(--gold)}
+#toast button{min-height:44px;padding:0 14px;border:0;background:var(--gold);color:#1a083e;font-weight:700}
+@media(hover:hover){li:hover{border-color:var(--lilac);--card:#371780}.btn:hover{border-color:#fff}}
+@media(min-width:900px){
+body{height:100vh;overflow:hidden}.no3d body{background-position:0 50%}
+#space{position:fixed;left:0;top:0;bottom:0;right:min(54vw,780px);height:auto;padding:26px 30px}
+h1{font-size:28px}
+main{position:fixed;right:22px;top:22px;bottom:84px;width:calc(min(54vw,780px) - 22px);min-height:0;padding-bottom:20px;border:1px solid var(--edge);overflow-y:auto;overscroll-behavior:contain;scrollbar-color:var(--lilac) var(--deep)}
+.tabs b{font-size:clamp(24px,2.4vw,34px)}.tabs:has(#tab-fissures:not([hidden])) b{font-size:clamp(18px,1.9vw,27px)}.tabs:has(#tab-fissures:not([hidden])) button{padding:10px 12px}.tabs button{min-height:76px;padding:10px 18px}.tabs span{font-size:15px}
+section{padding:0 20px}
+.bar{left:auto;right:22px;bottom:22px;padding:0;background:none;border:0}.bar .btn{padding:0 22px;white-space:nowrap;background:#1f0a4f}.bar .btn[aria-pressed=true],.bar .btn[aria-expanded=true]{background:var(--lilac)}
+#toast{right:auto;left:30px;bottom:24px;margin:0;width:min(400px,38vw)}
+}
+@media(max-width:560px){.tabs:has(#tab-fissures:not([hidden])) svg{display:none}.tabs:has(#tab-fissures:not([hidden])) button{grid-template-columns:minmax(0,1fr);padding:8px 10px}.tabs:has(#tab-fissures:not([hidden])) b{font-size:clamp(15px,4.7vw,22px)}}
+@media(max-width:359px){.tabs svg{display:none}.tabs button{grid-template-columns:minmax(0,1fr)}}
+@media(max-height:560px) and (max-width:899px){#space{min-height:200px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="laurel" viewBox="0 0 40 26"><path fill="currentColor" d="M20 5l7 7-3 1-4-4-4 4-3-1zM20 11l5 5-2 1-3-3-3 3-2-1zM10 5C4 8 2 14 5 20c-1-6 1-11 5-15zM5 3C0 7-1 14 2 19 1 13 2 8 5 3zM6 21c3 4 7 5 12 4-5-1-8-3-10-6zM30 5c6 3 8 9 5 15 1-6-1-11-5-15zM35 3c5 4 6 11 3 16 1-6 0-11-3-16zM34 21c-3 4-7 5-12 4 5-1 8-3 10-6z"/></symbol></svg>
+<canvas id="map" aria-hidden="true"></canvas>
+<div id="tags" aria-hidden="true"></div>
+<div id="space"><h1>Warframe reset checklist</h1></div>
+<main>
+<div class="tabs" role="tablist" aria-label="Task list">
+<button role="tab" id="tab-daily" aria-controls="daily"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.5"/><path d="M12 1v4M12 19v4M1 12h4M19 12h4M4.500 4.500l2.600 2.600M16.900 16.900l2.600 2.600M4.500 19.500l2.600-2.600M16.900 7.100l2.600-2.600"/></svg><span>Daily</span><b id="cd-daily"></b><i id="n-daily"></i></button>
+<button role="tab" id="tab-weekly" aria-controls="weekly"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l8.600 5v10L12 22l-8.600-5V7zM12 2v6M3.400 7l5.200 3M20.600 7l-5.200 3M12 22v-6M3.400 17l5.200-3M20.600 17l-5.200-3"/><path d="M12 8l3.400 2v4L12 16l-3.400-2v-4z"/></svg><span>Weekly</span><b id="cd-weekly"></b><i id="n-weekly"></i></button>
+<button role="tab" id="tab-fissures" aria-controls="fissures" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 1l-3 7 4 3-5 5 3 2-2 5M5 6l2 5-3 4M19 7l-2 4 3 5"/></svg><span>Fissures</span><b id="cd-fissures"></b><i id="n-fissures"></i></button>
+</div>
+<p id="warn" hidden>This browser is blocking storage, so your ticks will be lost when you close the page.</p>
+<form id="form" hidden>
+<label>Task name<input id="fName" maxlength="80" required autocomplete="off"></label>
+<div class="two">
+<label>Resets<select id="fWhen"><option value="daily">Daily</option><option value="weekly">Weekly</option></select></label>
+<label>Times to tick<select id="fMax"></select></label>
+</div>
+<button class="btn go">Add to list</button>
+</form>
+<div class="cols"><section id="daily" role="tabpanel" aria-labelledby="tab-daily"></section><section id="weekly" role="tabpanel" aria-labelledby="tab-weekly"></section><section id="fissures" role="tabpanel" aria-labelledby="tab-fissures" hidden></section></div>
+<button class="btn" id="restore" hidden>Restore original tasks</button>
+<footer>
+<p>Ticks and changes are saved in this browser only. On a computer you can drag and zoom the map; tap a planet to fly to it.</p>
+<p>Tasks and reset times checked on 25 December 2026 against the Warframe wiki: <a href="https://wiki.warframe.com/w/Daily_Reset">daily reset</a>, <a href="https://wiki.warframe.com/w/Weekly_Reset">weekly reset</a>, <a href="https://wiki.warframe.com/Sortie">Sortie</a>.</p>
+<p>Unofficial, non-commercial fan page, not affiliated with Digital Extremes. Warframe art belongs to Digital Extremes and comes from the <a href="https://github.com/WFCD/warframe-items">warframe-items</a> image set.</p>
+</footer>
+</main>
+<div class="bar"><button class="btn" id="hideDone" aria-pressed="false">Hide done</button><button class="btn" id="edit" aria-pressed="false">Edit list</button><button class="btn" id="add" aria-expanded="false">Add task</button></div>
+<div id="toast" role="status" hidden><span></span><button>Undo</button></div>
+<script>
+{
+// Task fields: id, name, note, and options: r = reset clock (defaults to its list), max = times to tick, g = group, off = hidden at first.
+// Saved ticks use these ids, so never rename one.
+const DAILY=[
+['sortie','Sortie','Three missions',{r:'sortie'}],
+['tribute','Daily Tribute','Log in and claim the reward'],
+['nw-day','Nightwave daily act',''],
+['faction','Faction syndicate standing','Up to the daily cap'],
+['standing','Open world and other standing','Ostron, Solaris, Entrati, Holdfasts, Cavia, Hex, Fornax and the rest'],
+['simaris','Simaris synthesis target',''],
+['focus','Focus','Up to the daily cap'],
+['incursions','Steel Path Incursions',''],
+['kim','Hex chats and gifts','Kinemantik Instant Messaging'],
+['acrithis-day','Acrithis daily arcane','Needs Opportunity Intrinsic rank 9'],
+['firstwin','First win bonus','',{off:1}],
+['circuit-bonus','Circuit stage 4 bonus','',{off:1}],
+['kdrive','Ventkids K-Drive races','',{off:1,max:5}],
+['synd-alerts','Syndicate alerts','',{off:1,r:'sortie'}],
+['grandmother','Grandmother’s shop','Mend the Family',{off:1}],
+['ticker','Ticker’s Railjack crew','',{off:1}],
+['marie','Marie and Lyon’s offerings','La Cathédrale',{off:1}],
+['conclave-day','Conclave daily challenges','',{off:1,r:'conclaveDay'}]
+];
+const M='Missions and progress',V='Weekly shops';
+const WEEKLY=[
+['archon','Archon Hunt','',{g:M}],
+['pulses','Search Pulses','Netracell uses 1, Deep or Temporal Archimedea uses 2',{g:M,max:5}],
+['descendia','The Descendia','Needs The Old Peace',{g:M}],
+['circuit','The Circuit','',{g:M}],
+['circuit-sp','Steel Path Circuit','',{g:M}],
+['calendar','1999 Calendar','',{g:M}],
+['icebind','The Icebind','3 new Cryobells a week, and you can hold 6',{g:M,max:3}],
+['nw-week','Nightwave weekly and elite acts','',{g:M}],
+['narmer','Break Narmer','Kahl’s Garrison',{g:M}],
+['ayatan','Ayatan Treasure Hunt','Maroo',{g:M}],
+['clem','Help Clem','',{g:M}],
+['helminth','Helminth Invigorations','',{g:M}],
+['clan','Clan weekly initiatives','',{g:M}],
+['eximus','Oops! All Eximus!','Fables & Frontiers',{g:M,off:1}],
+['conclave-week','Conclave weekly challenges','',{g:M,off:1,r:'conclaveWeek'}],
+['bird3','Bird 3','Archon Shard',{g:V}],
+['teshin','Teshin','Steel Path Honors and Riven Cipher',{g:V}],
+['palladino','Palladino','Iron Wake',{g:V}],
+['natahgasa','Natahgasa','Riven, Forma, Archon Shards and Kuva. Needs Fornax Alliance rank 5',{g:V}],
+['acrithis-week','Acrithis','Catalyst, Reactor, Forma, Riven, adapter or Kuva',{g:V}],
+['cavalero','Cavalero','Incarnon market',{g:V,off:1}],
+['kaya','Kaya','Arcane Enhancement',{g:V,off:1}],
+['catulast','Catulast','30 Aya for 450 Distilled Lashali',{g:V,off:1}],
+['nw-shop','Nightwave Cred offerings','',{g:V,off:1}]
+];
+// Art is img/<id>.webp unless listed here. POP pictures are cut-outs that sit on a glow; BIG tasks get a banner.
+const ART={'nw-day':'nightwave','nw-shop':'nightwave'};
+const POP=['nw-day','focus','incursions','firstwin','kdrive','archon','ayatan','clem','clan','helminth','conclave-week','teshin','nw-shop'];
+const BIG=['sortie','simaris','archon','descendia','calendar','natahgasa'];
+const art=t=>t.list&&!BASE.some(b=>b.id===t.id)?'own-'+([...t.id].reduce((n,c)=>n+c.charCodeAt(0),0)%6+1):ART[t.id]||t.id;
+const mk=list=>([id,name,note,o={}])=>({id,name,note,list,r:list,max:1,...o});
+const BASE=[...DAILY.map(mk('daily')),...WEEKLY.map(mk('weekly'))];
+
+// Reset clocks: each takes a time in ms and returns [start, end] of the period it falls in.
+const H=36e5,D=24*H,W=7*D;
+const fixed=(len,off)=>t=>{const s=Math.floor((t-off)/len)*len+off;return[s,s+len]};
+const ny=new Intl.DateTimeFormat('en-US',{timeZone:'America/New_York',hour:'numeric',hourCycle:'h23'});
+// Sorties follow noon in Toronto/New York, so the UTC hour moves with daylight saving.
+const eastern=hour=>t=>{
+  const mid=Math.floor(t/D)*D,at=[];
+  for(let d=-2;d<=2;d++)for(const u of[hour+4,hour+5]){const x=mid+d*D+u*H;if(+ny.format(x)===hour)at.push(x)}
+  return[at.filter(x=>x<=t).pop(),at.find(x=>x>t)];
+};
+const CLOCK={daily:fixed(D,0),weekly:fixed(W,4*D),sortie:eastern(12),conclaveDay:eastern(13),conclaveWeek:fixed(W,D)}; // 1 Jan 1970 was a Thursday
+
+const KEY='wf-checklist-v1',$=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const blank=()=>({done:{},custom:[],hidden:BASE.filter(t=>t.off).map(t=>t.id),removed:[],hideDone:false,tab:'daily'});
+// Reads saved data, and replaces any part that is not what it should be.
+const parse=raw=>{
+  let o;try{o=JSON.parse(raw)}catch{}
+  const b=blank();if(!o||typeof o!=='object')return b;
+  const ids=x=>Array.isArray(x)?x.filter(i=>typeof i==='string'):null;
+  return{
+    done:Object.fromEntries(Object.entries(o.done&&typeof o.done==='object'?o.done:{}).filter(([,d])=>d&&d.p>0&&d.n>0)),
+    custom:(Array.isArray(o.custom)?o.custom:[]).filter(c=>c&&typeof c.id==='string'&&c.name&&(c.list==='daily'||c.list==='weekly')).map(c=>({id:c.id,name:String(c.name),list:c.list,max:Math.min(10,Math.max(1,c.max|0))})),
+    hidden:ids(o.hidden)||b.hidden,removed:ids(o.removed)||[],hideDone:!!o.hideDone,tab:['weekly','fissures'].includes(o.tab)?o.tab:'daily'
+  };
+};
+let S=blank(),editing=false,undo=null,timer;
+try{S=parse(localStorage.getItem(KEY));localStorage.setItem(KEY+'-test','1');localStorage.removeItem(KEY+'-test')}catch{$('warn').hidden=false}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch{$('warn').hidden=false}};
+
+const all=()=>[...BASE.filter(t=>!S.removed.includes(t.id)),...S.custom.map(c=>({note:'',r:c.list,g:'Your tasks',...c}))];
+const count=t=>{const d=S.done[t.id];return d&&d.p===CLOCK[t.r](Date.now())[0]?Math.min(d.n,t.max):0};
+const two=n=>String(n).padStart(2,'0');
+const left=ms=>{const s=Math.max(0,Math.ceil(ms/1000)),d=Math.floor(s/86400),h=Math.floor(s/3600)%24,m=Math.floor(s/60)%60;return d?`${d}d ${h}h ${two(m)}m`:`${h}h ${two(m)}m ${two(s%60)}s`};
+const when=t=>new Date(t).toLocaleString([],{weekday:'short',hour:'numeric',minute:'2-digit'});
+
+$('fMax').innerHTML=[1,2,3,4,5,6,7,8,9,10].map(n=>`<option>${n}</option>`).join('');
+
+const row=t=>{ // hit: the task just finished, which gets the slam animation
+  const n=count(t),done=n>=t.max,off=S.hidden.includes(t.id),name=esc(t.name),id=esc(t.id);
+  const note=window.live?.notes[t.id]||t.note;
+  const own=t.r!==t.list?`<small data-clock="${t.r}"></small>`:'';
+  const pips=t.max>1?`<span class="pips" aria-hidden="true">${Array.from({length:t.max},(_,i)=>`<i class="${i<n?'f':''}"></i>`).join('')}</span>`:'';
+  const aria=t.max>1?`aria-label="${name}, ${n} of ${t.max} done"`:`role="checkbox" aria-checked="${done}"`;
+  const cls=[done?'done':n?'part':'',off&&'off',BIG.includes(t.id)&&'big',POP.includes(t.id)&&'pop',t.id===hit&&'slam'].filter(Boolean).join(' ');
+  const ring='<svg class="ring" viewBox="0 0 44 44"><path d="M16 6C8 9 5 15 5 22s3 13 11 16M28 6c8 3 11 9 11 16s-3 13-11 16M22 3v5M22 36v5"/></svg><svg class="won" viewBox="0 0 40 26"><use href="#laurel"/></svg>';
+  return `<li class="${cls}"><button class="task" data-tick="${id}" ${aria}><span class="pic"${t.id==='archon'?' style="background:url(img/hero-weekly.webp) 50% 45%/cover"':''}><img src="img/${art(t)}.webp" alt="" data-art="${id}"></span><span class="txt"><span class="nm">${name}</span>${note?`<small>${esc(note)}</small>`:''}${own}${pips}</span><span class="box">${ring}${n&&!done?`<em>${n}</em>`:''}</span></button>${editing?`<div class="acts"><button class="btn" data-hide="${id}" aria-label="${off?'Show':'Hide'} ${name}">${off?'Show':'Hide'}</button><button class="btn" data-remove="${id}" aria-label="Remove ${name}">Remove</button></div>`:''}</li>`;
+};
+let hit='';
+const draw=()=>{
+  const had={};document.querySelectorAll('[data-art]').forEach(i=>had[i.dataset.art]=i);
+  const el=document.activeElement,f=el&&el.dataset?['tick','hide','remove'].find(k=>el.dataset[k]):null,fid=f&&el.dataset[f],at=f?[...document.querySelectorAll(`#${S.tab} [data-${f}]`)].indexOf(el):-1;
+  let won=0,total=0;
+  const tabNow=S.tab==='fissures'&&$('tab-fissures').hidden?'daily':S.tab; // no feed: fall back to the daily list
+  for(const k of['daily','weekly','fissures']){$(k).hidden=tabNow!==k;$('tab-'+k).setAttribute('aria-selected',tabNow===k);$('tab-'+k).tabIndex=tabNow===k?0:-1}
+  document.querySelector('.bar').hidden=tabNow==='fissures';
+  for(const list of['daily','weekly']){
+    const mine=all().filter(t=>t.list===list),active=mine.filter(t=>!S.hidden.includes(t.id));
+    const shown=editing?mine:active.filter(t=>!S.hideDone||count(t)<t.max);
+    let g,html='';
+    for(const t of shown){if(t.g!==g){html+=(html?'</ul>':'')+(t.g?`<h3>${esc(t.g)}</h3>`:'')+'<ul>';g=t.g}else if(!html)html='<ul>';html+=row(t)}
+    html=html?html+'</ul>':`<p class="empty">${active.length?'All done until the next reset.':'Nothing on this list. Use Edit list or Add task to fill it.'}</p>`;
+    const ok=active.filter(t=>count(t)>=t.max).length;won+=ok;total+=active.length;
+    $(list).innerHTML=`<div class="top"><h2>${list==='daily'?'Daily':'Weekly'} reset <span id="at-${list}"></span></h2><span>${active.length&&ok===active.length?'All clear':`${ok} of ${active.length}`}</span></div>${html}`;
+    $('n-'+list).textContent=active.length-ok;$('n-'+list).title='left to do';
+    $('n-'+list).textContent=active.length-ok;$('n-'+list).title='left to do';
+  }
+  // Reuse loaded pictures so that tiles don't flash on each tick.
+  document.querySelectorAll('[data-art]').forEach(i=>{const o=had[i.dataset.art];if(o)i.replaceWith(o)});
+  document.body.classList.toggle('editing',editing);hit='';
+  $('hideDone').setAttribute('aria-pressed',S.hideDone);
+  $('edit').setAttribute('aria-pressed',editing);$('edit').textContent=editing?'Done':'Edit list';
+  dispatchEvent(new CustomEvent('map-progress',{detail:total?won/total:0}));
+  $('restore').hidden=!(editing&&S.removed.length);
+  if(f){ // a ticked task may have gone from the list: then go to the next one, or to the tab
+    const now=[...document.querySelectorAll(`[data-${f}]`)].find(e=>e.dataset[f]===fid)||[...document.querySelectorAll(`#${S.tab} [data-${f}]`)][at]||$('tab-'+S.tab);
+    now.focus({preventScroll:true});
+  }
+  clocks();
+};
+let periods='';
+const clocks=()=>{
+  const now=Date.now();
+  for(const k of['daily','weekly']){
+    const[s,e]=CLOCK[k](now);
+    $('cd-'+k).textContent=left(e-now);const at=$('at-'+k);if(at)at.textContent=when(e);
+  }
+  document.querySelectorAll('[data-clock]').forEach(x=>{const e=CLOCK[x.dataset.clock](now)[1];x.textContent=`Resets ${when(e)}, in ${left(e-now)}`});
+};
+const tick=()=>{const p=Object.values(CLOCK).map(c=>c(Date.now())[0]).join();if(p!==periods){periods=p;draw()}else clocks()};
+const hush=()=>{$('toast').hidden=true;undo=null};
+// Runs a change, saves it and offers to put the old state back.
+const change=(msg,fn)=>{const old=JSON.stringify(S);fn();save();draw();clearTimeout(timer);if(!msg)return hush();undo=old;$('toast').firstChild.textContent=msg;$('toast').hidden=false;timer=setTimeout(hush,7000)};
+
+document.querySelector('.cols').addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;
+  const id=b.dataset.tick||b.dataset.hide||b.dataset.remove,t=all().find(x=>x.id===id);if(!t)return;
+  if(b.dataset.tick){
+    const n=count(t),next=n>=t.max?0:n+1;
+    if(next===t.max){hit=id;const mine=all().filter(x=>x.list===t.list&&!S.hidden.includes(x.id));dispatchEvent(new CustomEvent('map-pulse',{detail:mine.every(x=>x.id===id||count(x)>=x.max)}))}
+    change(next?(t.max>1?`${t.name}: ${next} of ${t.max}`:S.hideDone?`${t.name} done`:''):t.max>1?`${t.name} cleared`:'',()=>{if(next)S.done[id]={p:CLOCK[t.r](Date.now())[0],n:next};else delete S.done[id]});
+  }else if(b.dataset.hide){
+    const off=S.hidden.includes(id);
+    change(`${t.name} ${off?'shown':'hidden'}`,()=>{S.hidden=off?S.hidden.filter(x=>x!==id):[...S.hidden,id]});
+  }else change(`${t.name} removed`,()=>{
+    if(S.custom.some(c=>c.id===id)){S.custom=S.custom.filter(c=>c.id!==id);S.hidden=S.hidden.filter(x=>x!==id);delete S.done[id]}else S.removed.push(id);
+  });
+});
+$('toast').lastChild.onclick=()=>{if(undo){S=parse(undo);save();draw()}hush()};
+$('hideDone').onclick=()=>change('',()=>{S.hideDone=!S.hideDone});
+const show=tab=>{S.tab=tab;save();draw();const m=document.querySelector('main');if(innerWidth<900){const y=m.getBoundingClientRect().top;if(y<0)scrollBy(0,y)}else m.scrollTop=0};
+const TABS=['daily','weekly','fissures'];
+for(const k of TABS){
+  $('tab-'+k).onclick=()=>show(k);
+  $('tab-'+k).onkeydown=e=>{const step={ArrowLeft:-1,ArrowRight:1}[e.key];if(!step)return;const on=TABS.filter(x=>!$('tab-'+x).hidden),o=on[(on.indexOf(k)+step+on.length)%on.length];show(o);$('tab-'+o).focus()};
+}
+// live.js adds the fissures tab once the feed answers, and the missions of today's Sortie and this week's Archon Hunt.
+addEventListener('live',()=>draw());
+$('edit').onclick=()=>{editing=!editing;draw()};
+const openForm=on=>{$('form').hidden=!on;$('add').setAttribute('aria-expanded',on)};
+$('add').onclick=()=>{openForm($('form').hidden);if(!$('form').hidden){$('fWhen').value=S.tab==='weekly'?'weekly':'daily';$('form').scrollIntoView({block:'center'});$('fName').focus({preventScroll:true})}};
+$('form').onsubmit=e=>{
+  e.preventDefault();const name=$('fName').value.trim();if(!name)return;S.tab=$('fWhen').value;
+  change(`${name} added`,()=>S.custom.push({id:'c'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),name,list:$('fWhen').value,max:+$('fMax').value}));
+  $('form').reset();openForm(false);$('add').focus();keep();
+};
+$('restore').onclick=()=>change('Original tasks restored',()=>{S.removed=[]});
+addEventListener('storage',e=>{if(e.key===KEY){S=parse(e.newValue);hush();draw()}});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)tick()});
+
+// A new version of the page reloads it: keep a half-typed task.
+const hot=window.claude?.hot;
+const keep=()=>hot?.snapshot?.(()=>({open:!$('form').hidden,name:$('fName').value,when:$('fWhen').value,max:$('fMax').value,editing}));
+keep();
+const start=d=>{if(d?.open){openForm(true);$('fName').value=d.name||'';$('fWhen').value=d.when||'daily';$('fMax').value=d.max||'1'}editing=!!d?.editing;draw()};
+tick();setInterval(tick,1000);
+if(hot?.ready)hot.ready(start);else start(hot?.data);
+}
+</script>
+<script src="three-0.159.0.min.js"></script>
+<script src="map.js"></script>
+<script src="live.js"></script>
+</body>
+</html>
