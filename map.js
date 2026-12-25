@@ -1,9 +1,8 @@
 // The Origin System behind the checklist: a live 3D star map.
-// The page talks to it with two events on window:
+// The page talks to it with events on window:
 //   'map-progress' {detail: 0..1}  share of tasks done; that share of the planets gets a gold laurel
 //   'map-focus'    {detail: name}  flies to that planet
 //   'map-size'     something over the map has changed place
-//   'map-pulse'    {detail: true|false}  a wave from the sun; true is the big one
 (() => {
 const canvas = document.getElementById('map'), space = document.getElementById('space'), tags = document.getElementById('tags');
 const fail = () => document.documentElement.classList.add('no3d');
@@ -469,17 +468,9 @@ const placeShips = t => {
   }
 };
 
-// The wave that runs out from the sun when a task is ticked.
-const wave = new T.Mesh(new T.RingGeometry(.72, 1, 96, 4), new T.MeshBasicMaterial({color: 0xffc878, vertexColors: true, transparent: true, side: T.DoubleSide, blending: T.AdditiveBlending, depthWrite: false}));
-{
-  const at = wave.geometry.attributes.position, tint = [];
-  for (let i = 0; i < at.count; i++) { const k = Math.max(0, (Math.hypot(at.getX(i), at.getY(i)) - .72) / .28); tint.push(1, 1, 1, .75 * k ** 3); }
-  wave.geometry.setAttribute('color', new T.Float32BufferAttribute(tint, 4)); wave.rotation.x = -Math.PI / 2; scene.add(wave);
-}
-
 // ---------- Camera, labels, drawing ----------
 
-let waveT = 9, waveBig = false, yaw = 0, pitch = PITCH, zoom = 1, near = 1, focus = null, dirty = true, seen = true, lost = false, done = 0, W = 0, H = 0;
+let yaw = 0, pitch = PITCH, zoom = 1, near = 1, focus = null, dirty = true, seen = true, lost = false, done = 0, W = 0, H = 0;
 let free = {w: 0, h: 0}, solid = []; // solid: what names must keep off
 const look = new T.Vector3(), v = new T.Vector3(), up = new T.Vector3(), side = new T.Vector3(), back = new T.Vector3();
 const isPhone = () => innerWidth < 900;
@@ -568,7 +559,7 @@ const frame = now => {
   requestAnimationFrame(frame);
   if (document.hidden || !seen || lost || !W || touch && now - last < 30) return;
   const dt = Math.min(.1, (now - last) / 1000); last = now;
-  if (!calm) clock += dt; else if (!dirty && waveT > 3) return;
+  if (!calm) clock += dt; else if (!dirty) return;
   dirty = false; place(clock);
   const ease = calm ? 1 : 1 - Math.exp(-dt * 4);
   look.lerp(focus ? focus.group.position : v.set(0, 0, 0), ease);
@@ -578,17 +569,13 @@ const frame = now => {
   const dist = ext * H / (free.w * Math.tan(cam.fov * Math.PI / 360)) * near, turn = yaw + (calm ? 0 : Math.sin(clock * .05) * .12);
   cam.position.set(Math.sin(turn) * Math.cos(pitch), Math.sin(pitch), Math.cos(turn) * Math.cos(pitch)).multiplyScalar(dist).add(look);
   cam.lookAt(look); cam.updateMatrixWorld(); turnNow = turn; placeFigure();
-  waveT += dt;
-  const left = Math.max(0, 1 - waveT / (waveBig ? 2.4 : 1.4));
-  wave.visible = left > 0; wave.scale.setScalar(.5 + waveT * (waveBig ? 16 : 11)); wave.material.opacity = left;
-  sun.scale.setScalar(SUN + Math.sin(clock * 1.3) * .25 + (waveBig ? 14 : 4) * Math.max(0, 1 - waveT * 1.2));
+  sun.scale.setScalar(SUN + Math.sin(clock * 1.3) * .25);
   sun.material.rotation = clock * .015;
   gl.render(scene, cam); labels(settled ? ease : 1); settled = true;
 };
 addEventListener('map-progress', e => { done = e.detail; dirty = true; });
 addEventListener('map-focus', e => { focus = planets.find(p => p.name === e.detail || p.name.startsWith(e.detail + ' ')) || null; dirty = true; });
 addEventListener('map-size', size);
-addEventListener('map-pulse', e => { waveT = 0; waveBig = e.detail; });
 
 // Drag to turn, tap a planet to fly to it, wheel to zoom.
 let grab = null;

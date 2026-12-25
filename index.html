@@ -73,10 +73,6 @@ li{position:relative;flex:1 1 100%;display:flex;flex-direction:column;--card:#2a
 .done{--card:#1a083e;border-color:#4a3480}
 .done .pic img{filter:grayscale(.85) brightness(.6)}
 .done .nm{color:var(--gold)}
-.slam .box{animation:slam .45s cubic-bezier(.2,1.5,.4,1)}
-.slam{animation:lit .8s}
-@keyframes slam{from{transform:scale(3.4);opacity:0}}
-@keyframes lit{from{background:#e9c877}}
 .pips{display:flex;gap:5px;margin-top:8px}.pips i{height:8px;flex:0 1 34px;background:#0d0325;border:1px solid var(--edge);transform:skewX(-24deg)}.pips i.f{background:var(--gold);border-color:var(--gold)}
 .big .task{grid-template-columns:minmax(0,1fr) auto;padding:0 14px 0 16px}
 .big .pic{grid-column:1/-1;height:clamp(150px,34cqw,230px);margin:0 -14px 0 -16px;border:0}
@@ -263,19 +259,33 @@ const when=t=>new Date(t).toLocaleString([],{weekday:'short',hour:'numeric',minu
 
 $('fMax').innerHTML=[1,2,3,4,5,6,7,8,9,10].map(n=>`<option>${n}</option>`).join('');
 
-const row=t=>{ // hit: the task just finished, which gets the slam animation
+const resets=(r,now=Date.now())=>{const e=CLOCK[r](now)[1];return`Resets ${when(e)}, in ${left(e-now)}`};
+const row=t=>{
   const n=count(t),done=n>=t.max,off=S.hidden.includes(t.id),name=esc(t.name),id=esc(t.id);
   const note=window.live?.note?.(t.id)||t.note,extra=editing?'':window.live?.extra?.(t.id,S.owned)||'';
-  const own=t.r!==t.list?`<small data-clock="${t.r}"></small>`:'';
+  const own=t.r!==t.list?`<small data-clock="${t.r}">${resets(t.r)}</small>`:'';
   const pips=t.max>1?`<span class="pips" aria-hidden="true">${Array.from({length:t.max},(_,i)=>`<i class="${i<n?'f':''}"></i>`).join('')}</span>`:'';
   const aria=t.max>1?`aria-label="${name}, ${n} of ${t.max} done"`:`role="checkbox" aria-checked="${done}"`;
-  const cls=[done?'done':n?'part':'',off&&'off',BIG.includes(t.id)&&'big',extra&&'wide',POP.includes(t.id)&&'pop',t.id===hit&&'slam'].filter(Boolean).join(' ');
+  const cls=[done?'done':n?'part':'',off&&'off',BIG.includes(t.id)&&'big',extra&&'wide',POP.includes(t.id)&&'pop'].filter(Boolean).join(' ');
   const ring='<svg class="ring" viewBox="0 0 44 44"><path d="M16 6C8 9 5 15 5 22s3 13 11 16M28 6c8 3 11 9 11 16s-3 13-11 16M22 3v5M22 36v5"/></svg><svg class="won" viewBox="0 0 40 26"><use href="#laurel"/></svg>';
-  return `<li class="${cls}"><button class="task" data-tick="${id}" ${aria}><span class="pic"${t.id==='archon'?' style="background:url(img/hero-weekly.webp) 50% 45%/cover"':''}><img src="img/${art(t)}.webp" alt="" data-art="${id}:${art(t)}"></span><span class="txt"><span class="nm">${name}</span>${note?`<small>${esc(note)}</small>`:''}${own}${pips}</span><span class="box">${ring}${n&&!done?`<em>${n}</em>`:''}</span></button>${extra}${editing?`<div class="acts"><button class="btn" data-hide="${id}" aria-label="${off?'Show':'Hide'} ${name}">${off?'Show':'Hide'}</button><button class="btn" data-remove="${id}" aria-label="Remove ${name}">Remove</button></div>`:''}</li>`;
+  return `<li class="${cls}" data-key="${id}"><button class="task" data-tick="${id}" ${aria}><span class="pic"${t.id==='archon'?' style="background:url(img/hero-weekly.webp) 50% 45%/cover"':''}><img src="img/${art(t)}.webp" alt=""></span><span class="txt"><span class="nm">${name}</span>${note?`<small>${esc(note)}</small>`:''}${own}${pips}</span><span class="box">${ring}${n&&!done?`<em>${n}</em>`:''}</span></button>${extra}${editing?`<div class="acts"><button class="btn" data-hide="${id}" aria-label="${off?'Show':'Hide'} ${name}">${off?'Show':'Hide'}</button><button class="btn" data-remove="${id}" aria-label="Remove ${name}">Remove</button></div>`:''}</li>`;
 };
-let hit='';
+// Changes only what differs from the new HTML. Rebuilding the list instead makes Safari jump to the top of the page.
+const patch=window.patch=(el,html)=>{const t=document.createElement('template');t.innerHTML=html;morph(el,t.content)};
+const morph=(old,now)=>{
+  const key=n=>n.dataset?.key||n.id||'',left=[...old.childNodes];
+  [...now.childNodes].forEach((n,i)=>{
+    const at=left.findIndex(o=>o.nodeName===n.nodeName&&key(o)===key(n)),o=at<0?n:left.splice(at,1)[0];
+    if(old.childNodes[i]!==o)old.insertBefore(o,old.childNodes[i]||null);
+    if(o===n)return;
+    if(n.nodeType!==1){if(o.data!==n.data)o.data=n.data;return}
+    for(const{name}of[...o.attributes])if(!n.hasAttribute(name)&&!(name==='open'&&o.nodeName==='DETAILS'))o.removeAttribute(name);
+    for(const{name,value}of n.attributes)if(o.getAttribute(name)!==value)o.setAttribute(name,value);
+    morph(o,n);
+  });
+  for(const o of left)o.remove();
+};
 const draw=()=>{
-  const had={},opened=[...document.querySelectorAll('details[open]')].map(d=>d.id);document.querySelectorAll('[data-art]').forEach(i=>had[i.dataset.art]=i);
   const el=document.activeElement,f=el&&el.dataset?['tick','hide','remove','own','weeks'].find(k=>el.dataset[k]):null,fid=f&&el.dataset[f],at=f?[...document.querySelectorAll(`#${S.tab} [data-${f}]`)].indexOf(el):-1;
   let won=0,total=0;
   const tabNow=S.tab==='fissures'&&$('tab-fissures').hidden?'daily':S.tab; // no feed: fall back to the daily list
@@ -288,18 +298,15 @@ const draw=()=>{
     for(const t of shown){if(t.g!==g){html+=(html?'</ul>':'')+(t.g?`<h3>${esc(t.g)}</h3>`:'')+'<ul>';g=t.g}else if(!html)html='<ul>';html+=row(t)}
     html=html?html+'</ul>':`<p class="empty">${active.length?'All done until the next reset.':'Nothing on this list. Use Edit list or Add task to fill it.'}</p>`;
     const ok=active.filter(t=>count(t)>=t.max).length;won+=ok;total+=active.length;
-    $(list).innerHTML=`<div class="top"><h2>${list==='daily'?'Daily':'Weekly'} reset <span id="at-${list}"></span></h2><span>${active.length&&ok===active.length?'All clear':`${ok} of ${active.length}`}</span></div>${html}`;
+    patch($(list),`<div class="top"><h2>${list==='daily'?'Daily':'Weekly'} reset <span id="at-${list}">${when(CLOCK[list](Date.now())[1])}</span></h2><span>${active.length&&ok===active.length?'All clear':`${ok} of ${active.length}`}</span></div>${html}`);
     $('n-'+list).textContent=active.length-ok;$('n-'+list).title='left to do';
   }
-  for(const id of opened){const d=$(id);if(d)d.open=true}
-  // Reuse loaded pictures so that tiles don't flash on each tick.
-  document.querySelectorAll('[data-art]').forEach(i=>{const o=had[i.dataset.art];if(o)i.replaceWith(o)});
-  document.body.classList.toggle('editing',editing);hit='';
+  document.body.classList.toggle('editing',editing);
   $('hideDone').setAttribute('aria-pressed',S.hideDone);
   $('edit').setAttribute('aria-pressed',editing);$('edit').textContent=editing?'Done':'Edit list';
   dispatchEvent(new CustomEvent('map-progress',{detail:total?won/total:0}));
   $('restore').hidden=!(editing&&S.removed.length);
-  if(f){ // a ticked task may have gone from the list: then go to the next one, or to the tab
+  if(f&&!el.isConnected){ // a ticked task may have gone from the list: then go to the next one, or to the tab
     const now=[...document.querySelectorAll(`[data-${f}]`)].find(e=>e.dataset[f]===fid)||[...document.querySelectorAll(`#${S.tab} [data-${f}]`)][at]||$('tab-'+S.tab);
     now.focus({preventScroll:true});
   }
@@ -312,7 +319,7 @@ const clocks=()=>{
     const[s,e]=CLOCK[k](now);
     $('cd-'+k).textContent=left(e-now);const at=$('at-'+k);if(at)at.textContent=when(e);
   }
-  document.querySelectorAll('[data-clock]').forEach(x=>{const e=CLOCK[x.dataset.clock](now)[1];x.textContent=`Resets ${when(e)}, in ${left(e-now)}`});
+  document.querySelectorAll('[data-clock]').forEach(x=>{x.textContent=resets(x.dataset.clock,now)});
 };
 const tick=()=>{const p=Object.values(CLOCK).map(c=>c(Date.now())[0]).join();if(p!==periods){periods=p;draw()}else clocks()};
 const hush=()=>{$('toast').hidden=true;undo=null};
@@ -325,7 +332,6 @@ document.querySelector('.cols').addEventListener('click',e=>{
   const id=b.dataset.tick||b.dataset.hide||b.dataset.remove,t=all().find(x=>x.id===id);if(!t)return;
   if(b.dataset.tick){
     const n=count(t),next=n>=t.max?0:n+1;
-    if(next===t.max){hit=id;const mine=all().filter(x=>x.list===t.list&&!S.hidden.includes(x.id));dispatchEvent(new CustomEvent('map-pulse',{detail:mine.every(x=>x.id===id||count(x)>=x.max)}))}
     change(next?(t.max>1?`${t.name}: ${next} of ${t.max}`:S.hideDone?`${t.name} done`:''):t.max>1?`${t.name} cleared`:'',()=>{if(next)S.done[id]={p:CLOCK[t.r](Date.now())[0],n:next};else delete S.done[id]});
   }else if(b.dataset.hide){
     const off=S.hidden.includes(id);
@@ -368,8 +374,8 @@ if(hot?.ready)hot.ready(start);else start(hot?.data);
 }
 </script>
 <script src="three-0.159.0.min.js"></script>
-<script src="map.js?v=2"></script>
-<script src="live.js?v=2"></script>
+<script src="map.js?v=3"></script>
+<script src="live.js?v=3"></script>
 <script src="sync-config.js?v=3"></script>
 <script src="sync.js?v=2"></script>
 </body>

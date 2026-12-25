@@ -29,16 +29,15 @@ const open = () => { const now = Date.now(); return (list || []).filter(f => f.f
 const left = ms => { const s = Math.max(0, Math.ceil(ms / 1000)), h = Math.floor(s / 3600), two = n => String(n).padStart(2, '0'); return `${h ? h + 'h ' : ''}${two(Math.floor(s / 60) % 60)}m ${two(s % 60)}s`; };
 
 const draw = () => {
-  const now = open(), mine = now.filter(f => f.kind === kind).sort((a, b) => a.to - b.to), focus = document.activeElement?.dataset?.kind;
+  const now = open(), mine = now.filter(f => f.kind === kind).sort((a, b) => a.to - b.to);
   const tiers = [...TIERS, ...new Set(mine.map(f => f.tier).filter(t => !TIERS.includes(t)))];
   $('n-fissures').textContent = list ? now.length : '';
-  $('fissures').innerHTML = `<div class="top"><h2>Active now</h2><span>${mine.length} open</span></div>
+  patch($('fissures'), `<div class="top"><h2>Active now</h2><span>${mine.length} open</span></div>
     <div class="chips">${KINDS.map(([id, name]) => `<button class="btn" data-kind="${id}" aria-pressed="${id === kind}">${name}</button>`).join('')}</div>
     ${failed ? `<p>The live feed isn't answering${list ? ', so new fissures may be missing' : ''}. Trying again every two minutes.</p>` : ''}
-    ${tiers.map(t => { const row = mine.filter(f => f.tier === t); return row.length ? `<h3 class="tier">${['Lith', 'Meso', 'Neo', 'Axi', 'Requiem'].includes(t) ? `<img src="img/relic-${t.toLowerCase()}.webp" alt="">` : ''}${esc(t)}</h3><ul>${row.map(f => `<li><button class="fis" data-planet="${esc(f.planet)}"><span class="nm">${esc(f.mission)}</span><small>${esc(f.place)}${f.enemy ? `, ${esc(f.enemy)}` : ''}</small><b data-to="${f.to}"></b></button></li>`).join('')}</ul>` : ''; }).join('')}
+    ${tiers.map(t => { const row = mine.filter(f => f.tier === t); return row.length ? `<h3 class="tier">${['Lith', 'Meso', 'Neo', 'Axi', 'Requiem'].includes(t) ? `<img src="img/relic-${t.toLowerCase()}.webp" alt="">` : ''}${esc(t)}</h3><ul>${row.map(f => `<li><button class="fis" data-planet="${esc(f.planet)}"><span class="nm">${esc(f.mission)}</span><small>${esc(f.place)}${f.enemy ? `, ${esc(f.enemy)}` : ''}</small><b data-to="${f.to}">${left(f.to - Date.now())}</b></button></li>`).join('')}</ul>` : ''; }).join('')}
     ${list && !mine.length ? '<p class="empty">None open right now.</p>' : ''}
-    <p style="font-size:14px;color:#c3b1e6">Tap a fissure to find its planet on the map. Data: <a href="https://hub.warframestat.us">Warframe Hub</a> community feed.</p>`;
-  if (focus) document.querySelector(`[data-kind="${focus}"]`)?.focus({preventScroll: true});
+    <p style="font-size:14px;color:#c3b1e6">Tap a fissure to find its planet on the map. Data: <a href="https://hub.warframestat.us">Warframe Hub</a> community feed.</p>`);
   shown = now.length; clock();
 };
 let shown = 0;
@@ -105,7 +104,7 @@ const shards = () => {
   const at = archon(); if (at < 0) return '';
   return `<div class="extra"><div class="picks">${[0, 1, 2].map(n => {
     const [name, color] = ARCHONS[(at + n) % 3];
-    return `<div class="pick${n ? '' : ' now'}"><span class="art"><img src="img/shard-${name.toLowerCase()}.webp" alt="" data-art="shard:${name}"></span><span class="cap">${color}<small>${n ? ahead(n) : 'This week'}</small></span></div>`;
+    return `<div class="pick${n ? '' : ' now'}"><span class="art"><img src="img/shard-${name.toLowerCase()}.webp" alt=""></span><span class="cap">${color}<small>${n ? ahead(n) : 'This week'}</small></span></div>`;
   }).join('')}</div><p>Each hunt gives one shard, with a 20% chance that it is Tauforged. The chance goes up by 20% for each hunt of that color without one.</p></div>`;
 };
 const circuit = (id, table, kind, owned) => {
@@ -114,7 +113,7 @@ const circuit = (id, table, kind, owned) => {
   const at = table.findIndex(w => w.length === d.names.length && w.every(name => d.names.includes(name))), every = table.flat();
   const later = at < 0 ? [] : table.slice(1).map((_, i) => table[(at + i + 1) % table.length]);
   return `<div class="extra"><p>This week’s choices. Tap the ones you own.</p><div class="picks ${kind}">${d.names.map(name =>
-    `<button class="pick" ${own(name)}><span class="art">${every.includes(name) ? `<img src="img/pick/${slug(name)}.webp" alt="" data-art="pick:${esc(name)}">` : ''}</span><span class="cap">${esc(name)}</span>${owned.includes(name) ? '<span class="own" aria-hidden="true">Owned</span>' : ''}</button>`).join('')}</div>
+    `<button class="pick" ${own(name)}><span class="art">${every.includes(name) ? `<img src="img/pick/${slug(name)}.webp" alt="">` : ''}</span><span class="cap">${esc(name)}</span>${owned.includes(name) ? '<span class="own" aria-hidden="true">Owned</span>' : ''}</button>`).join('')}</div>
     ${later.length ? `<details id="weeks-${id}"><summary data-weeks="${id}">Coming weeks (${every.filter(name => owned.includes(name)).length} of ${every.length} owned)</summary>${later.map((w, i) =>
       `<div class="week"><h4>${ahead(i + 1)}, ${day(i + 1)}</h4><div>${w.map(name => `<button ${own(name)}>${esc(name)}</button>`).join('')}</div></div>`).join('')}</details>` : ''}</div>`;
 };
