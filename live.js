@@ -1,29 +1,36 @@
-// Live game data from the Warframe community feed (https://github.com/WFCD/warframe-status):
-// void fissures, today's Sortie, and this week's Archon Hunt, Circuit choices, Teshin offer and 1999 Calendar.
+// Live game data. Void fissures, Void Storms and today's Sortie come from Tenno Tools (https://tenno.tools), which keeps up to the minute.
+// It does not have this week's Archon Hunt, Circuit choices, Teshin offer and 1999 Calendar: those come from the Warframe community feed
+// (https://github.com/WFCD/warframe-status), which can run an hour late.
 // Tells the page with a 'live' event. The page then asks window.live for a task's:
 //   note(id)          text under its name
 //   art(id)           picture, as a file name in img/
 //   extra(id, owned)  HTML for the panel under it; owned lists the names marked as owned
 (() => {
-const API = 'https://api.warframestat.us/pc/', $ = id => document.getElementById(id);
+const TENNO = 'https://api.tenno.tools/worldstate/pc/', API = 'https://api.warframestat.us/pc/', $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
 const TIERS = ['Lith', 'Meso', 'Neo', 'Axi', 'Requiem', 'Omnia'];
-// The feed does not name the Tau nodes yet.
-const TAU = {"TauNode102": ["Assassination", "Fornax"], "TauNode156": ["Basalt", "Perita"], "TauNode155": ["Coral", "Perita"], "TauNode153": ["Garnet", "Perita"], "TauNode112": ["Mayhem", "Fornax"], "TauNode151": ["Olivine", "Perita"], "TauNode152": ["Ooid", "Perita"], "TauNode120": ["Racket", "Fornax"], "TauNode154": ["Silica", "Perita"], "TauNode122": ["Spy", "Fornax"], "TauNode124": ["Survival", "Fornax"], "TauNode104": ["Void Cascade", "Fornax"]};
 const KEY = 'wf-fissure-kind', KINDS = [['normal', 'Normal'], ['hard', 'Steel Path'], ['storm', 'Void Storms']];
 let kind = 'normal', list = null, failed = false, busy = false;
 try { const k = localStorage.getItem(KEY); if (KINDS.some(([id]) => id === k)) kind = k; } catch {}
 
-const get = async path => {
+const get = async url => {
   const stop = new AbortController(), timer = setTimeout(() => stop.abort(), 15000);
-  try { const r = await fetch(API + path + '?language=en', {signal: stop.signal}); if (!r.ok) throw Error(r.status); return await r.json(); } finally { clearTimeout(timer); }
+  try { const r = await fetch(url, {signal: stop.signal}); if (!r.ok) throw Error(r.status); return await r.json(); } finally { clearTimeout(timer); }
 };
 const words = s => { s = String(s || '').replace(/_/g, ' '); return s.charAt(0).toUpperCase() + s.slice(1); };
-const read = f => {
-  const [, node, planet] = /^(.*?)(?: \((.*)\))?$/.exec(String(f.node)), tau = TAU[f.node];
-  const mission = words(f.missionType), place = tau ? (tau[0] === mission ? tau[1] : tau.join(', ')) : planet ? `${node}, ${planet}` : node;
-  const enemy = f.enemy && f.enemy !== f.node ? f.enemy : '';
-  return {mission, place, enemy, planet: tau ? '' : planet || '', tier: f.tier, kind: f.isStorm ? 'storm' : f.isHard ? 'hard' : 'normal', from: Date.parse(f.activation), to: Date.parse(f.expiry)};
+const ENEMIES = {Infestation: 'Infested', Murmur: 'The Murmur'}, OFF_MAP = ['Fornax', 'Perita', 'Veil'];
+const text = s => typeof s === 'string' ? s : '';
+const seconds = s => Number(s) * 1000;
+// One fissure or storm. Its place reads "Mars/Ara". For the two places in Tau the feed puts the first word of the enemy's name
+// after the mission's, as in "Perita/Coral Sump" and "Dazannah".
+const read = (f, storm) => {
+  let [, planet, node] = /^(?:(.*?)\/)?(.*)$/.exec(String(f.location || '')), enemy = text(f.faction);
+  const mission = words(f.missionType), tau = ['Fornax', 'Perita'].includes(planet) && /^(.+) (Fornax|Sump)$/.exec(node);
+  if (tau) { node = tau[1]; enemy = `${tau[2]} ${enemy}`; }
+  return {
+    mission, place: [node !== mission && node, planet].filter(Boolean).join(', '), enemy: ENEMIES[enemy] || enemy, planet: OFF_MAP.includes(planet) ? '' : planet || '',
+    tier: words(f.tier), kind: storm ? 'storm' : f.hard ? 'hard' : 'normal', from: seconds(f.start), to: seconds(f.end)
+  };
 };
 const open = () => { const now = Date.now(); return (list || []).filter(f => f.from <= now && f.to > now); };
 const left = ms => { const s = Math.max(0, Math.ceil(ms / 1000)), h = Math.floor(s / 3600), two = n => String(n).padStart(2, '0'); return `${h ? h + 'h ' : ''}${two(Math.floor(s / 60) % 60)}m ${two(s % 60)}s`; };
@@ -37,7 +44,7 @@ const draw = () => {
     ${failed ? `<p>The live feed isn't answering${list ? ', so new fissures may be missing' : ''}. Trying again every two minutes.</p>` : ''}
     ${tiers.map(t => { const row = mine.filter(f => f.tier === t); return row.length ? `<h3 class="tier">${['Lith', 'Meso', 'Neo', 'Axi', 'Requiem'].includes(t) ? `<img src="img/relic-${t.toLowerCase()}.webp" alt="">` : ''}${esc(t)}</h3><ul>${row.map(f => `<li><button class="fis" data-planet="${esc(f.planet)}"><span class="nm">${esc(f.mission)}</span><small>${esc(f.place)}${f.enemy ? `, ${esc(f.enemy)}` : ''}</small><b data-to="${f.to}">${left(f.to - Date.now())}</b></button></li>`).join('')}</ul>` : ''; }).join('')}
     ${list && !mine.length ? '<p class="empty">None open right now.</p>' : ''}
-    <p style="font-size:14px;color:#c3b1e6">Tap a fissure to find its planet on the map. Data: <a href="https://hub.warframestat.us">Warframe Hub</a> community feed.</p>`);
+    <p style="font-size:14px;color:#c3b1e6">Tap a fissure to find its planet on the map. Data: <a href="https://tenno.tools">Tenno Tools</a>.</p>`);
   shown = now.length; clock();
 };
 let shown = 0;
@@ -50,7 +57,7 @@ const announce = () => dispatchEvent(new Event('live'));
 
 const loadFissures = async () => {
   if (busy) return; busy = true;
-  try { const raw = await get('fissures'); if (!Array.isArray(raw)) throw Error('not a list'); list = raw.map(read).filter(f => f.to > 0); failed = false; } catch { failed = true; }
+  try { const {fissures, voidstorms} = await get(TENNO + 'fissures,voidstorms'); if (!Array.isArray(fissures?.data)) throw Error('not a list'); list = [...fissures.data.map(f => read(f, false)), ...(voidstorms?.data || []).map(f => read(f, true))].filter(f => f.to > 0); failed = false; } catch { failed = true; }
   busy = false;
   // claude.ai shows the page in a frame that blocks outside data: there, leave the tab out.
   const hide = !list && self !== top, tab = $('tab-fissures');
@@ -68,14 +75,16 @@ const INCARNONS = ['Braton,Lato,Skana,Paris,Kunai', 'Boar,Gammacor,Angstrum,Gorg
 
 const missions = s => ({boss: s.boss, steps: (s.variants?.length ? s.variants : s.missions || []).map(m => words(m.missionType || m.type)).filter(Boolean)});
 const choices = category => d => ({names: d.choices.find(c => c.category === category).choices.map(String)});
-// task id: [feed path, reader, whether it holds for the whole week, check]
+// The Sortie from Tenno Tools, in the shape of the other feed.
+const sortie = ({sorties}) => { const s = sorties.data.find(s => seconds(s.end) > Date.now() && seconds(s.start) <= Date.now()); return {boss: s.bossName, missions: s.missions, activation: new Date(seconds(s.start)), expiry: new Date(seconds(s.end))}; };
+// task id: [address, reader, whether it holds for the whole week, check]
 const SOURCES = {
-  sortie: ['sortie', missions, false, d => d.boss && d.steps.length],
-  archon: ['archonHunt', missions, false, d => d.boss && d.steps.length],
-  circuit: ['duviriCycle', choices('normal'), true, d => d.names.length], // the feed's end time is that of the two-hour mood
-  'circuit-sp': ['duviriCycle', choices('hard'), true, d => d.names.length],
-  teshin: ['steelPath', s => ({item: s.currentReward.name, cost: s.currentReward.cost}), false, d => d.item && d.cost > 0],
-  calendar: ['calendar', d => window.calendar.read(d), true, d => window.calendar.ok(d)]
+  sortie: [TENNO + 'sorties', missions, false, d => d.boss && d.steps.length],
+  archon: [API + 'archonHunt', missions, false, d => d.boss && d.steps.length],
+  circuit: [API + 'duviriCycle', choices('normal'), true, d => d.names.length], // the feed's end time is that of the two-hour mood
+  'circuit-sp': [API + 'duviriCycle', choices('hard'), true, d => d.names.length],
+  teshin: [API + 'steelPath', s => ({item: s.currentReward.name, cost: s.currentReward.cost}), false, d => d.item && d.cost > 0],
+  calendar: [API + 'calendar', d => window.calendar.read(d), true, d => window.calendar.ok(d)]
 };
 // Answers are kept on the device until they expire, so they survive a reload while the feed is down.
 let held = {};
@@ -85,7 +94,7 @@ const now = id => held[id]?.end > Date.now() ? held[id] : null;
 const loadNow = async () => {
   const due = Object.keys(SOURCES).filter(id => !now(id)), paths = [...new Set(due.map(id => SOURCES[id][0]))];
   await Promise.all(paths.map(async path => {
-    let raw; try { raw = await get(path); } catch { return; }
+    let raw; try { raw = await get(path.startsWith(API) ? path + '?language=en' : path); if (path.startsWith(TENNO)) raw = sortie(raw); } catch { return; }
     const end = Date.parse(raw?.expiry), since = Date.parse(raw?.activation);
     for (const id of due) if (SOURCES[id][0] === path) try {
       const [, read, weekly, ok] = SOURCES[id];

@@ -11,10 +11,10 @@ const text = s => typeof s === 'string' && !s.includes('/Lotus/') ? s.trim() : '
 const SHARDS = {Amar: 'Crimson', Boreal: 'Azure', Nira: 'Amber', Green: 'Emerald', Orange: 'Topaz', Violet: 'Violet'};
 // Pictures in img/cal/, by the name of the prize. The first match counts.
 const ART = [
-  [/^Arcane Enhancements.*Double/, 'arcane-pack-2'], [/^Arcane Enhancements/, 'arcane-pack'], [/Resource Drop Chance Booster/, 'booster-resource'], [/Booster/, 'booster'],
+  [/^Arcane Enhancements.*Double/, 'arcane-pack-2'], [/^Arcane Enhancements/, 'arcane-pack'], [/Resource Drop Chance Booster/, 'booster-resource'], [/Affinity Booster/, 'booster-affinity'], [/Mod Drop Chance Booster/, 'booster-mod'],
   [/^Primary Arcane Adapter/, 'arcane-primary'], [/^Secondary Arcane Adapter/, 'arcane-secondary'], [/^Melee Arcane Adapter/, 'arcane-melee'], [/^Exilus Weapon/, 'exilus-weapon'], [/^Exilus/, 'exilus'],
   [/Crimson Archon/, 'shard-amar'], [/Azure Archon/, 'shard-boreal'], [/Amber Archon/, 'shard-nira'], [/Emerald Archon/, 'shard-green'], [/Topaz Archon/, 'shard-orange'], [/Violet Archon/, 'shard-violet'],
-  [/Omni Forma/, 'omni'], [/Forma/, 'forma'], [/Orokin Catalyst/, 'catalyst'], [/Orokin Reactor/, 'reactor'], [/Riven/, 'riven'], [/Vosfor/, 'vosfor'], [/Kuva/, 'kuva'], [/Argon Burger/, 'food']
+  [/Omni Forma/, 'omni'], [/Forma/, 'forma'], [/Orokin Catalyst/, 'catalyst'], [/Orokin Reactor/, 'reactor'], [/Riven/, 'riven'], [/Vosfor/, 'vosfor'], [/Kuva/, 'kuva'], [/Endo/, '../desc/endo'], [/Argon Burger/, 'food']
 ];
 // Some prizes come with an internal name; use the one in the game.
 const prize = e => {
