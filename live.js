@@ -1,5 +1,5 @@
 // Live game data from the Warframe community feed (https://github.com/WFCD/warframe-status):
-// void fissures, today's Sortie, and this week's Archon Hunt, Circuit choices and Teshin offer.
+// void fissures, today's Sortie, and this week's Archon Hunt, Circuit choices, Teshin offer and 1999 Calendar.
 // Tells the page with a 'live' event. The page then asks window.live for a task's:
 //   note(id)          text under its name
 //   art(id)           picture, as a file name in img/
@@ -74,7 +74,8 @@ const SOURCES = {
   archon: ['archonHunt', missions, false, d => d.boss && d.steps.length],
   circuit: ['duviriCycle', choices('normal'), true, d => d.names.length], // the feed's end time is that of the two-hour mood
   'circuit-sp': ['duviriCycle', choices('hard'), true, d => d.names.length],
-  teshin: ['steelPath', s => ({item: s.currentReward.name, cost: s.currentReward.cost}), false, d => d.item && d.cost > 0]
+  teshin: ['steelPath', s => ({item: s.currentReward.name, cost: s.currentReward.cost}), false, d => d.item && d.cost > 0],
+  calendar: ['calendar', d => window.calendar.read(d), true, d => window.calendar.ok(d)]
 };
 // Answers are kept on the device until they expire, so they survive a reload while the feed is down.
 let held = {};
@@ -124,7 +125,7 @@ window.live = {
     return d.steps ? `${d.boss}: ${d.steps.join(', ')}` : '';
   },
   art: id => id === 'archon' && archon() >= 0 ? 'shard-' + ARCHONS[archon()][0].toLowerCase() : '',
-  extra: (id, owned) => id === 'archon' ? shards() : id === 'circuit' ? circuit(id, FRAMES, 'frames', owned) : id === 'circuit-sp' ? circuit(id, INCARNONS, 'weapons', owned) : ''
+  extra: (id, owned) => id === 'archon' ? shards() : id === 'circuit' ? circuit(id, FRAMES, 'frames', owned) : id === 'circuit-sp' ? circuit(id, INCARNONS, 'weapons', owned) : id === 'calendar' ? window.calendar?.panel(now(id), monday()) || '' : ''
 };
 const load = () => { loadFissures(); loadNow(); };
 

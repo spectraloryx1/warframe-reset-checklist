@@ -6,6 +6,7 @@ A checklist of Warframe's daily and weekly tasks, with reset countdowns, live vo
 
 - `index.html`: the page, the task list and the reset clocks
 - `live.js`: void fissures, Sortie, Archon Hunt, Circuit choices and Teshin's offer from the [Warframe community feed](https://github.com/WFCD/warframe-status)
+- `calendar.js`: the 1999 Calendar panel: this week's to-dos, prizes and overrides, from the same feed
 - `map.js`: the 3D star map, drawn with three.js
 - `sync.js`: sign-in and syncing between devices, with [Firebase](https://firebase.google.com)
 - `sync-config.js`: the Firebase project's public settings. Accounts are off while they are empty
