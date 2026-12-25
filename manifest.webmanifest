@@ -1,6 +1,6 @@
 {
-  "name": "Warframe reset checklist",
-  "short_name": "WF Checklist",
+  "name": "WarframeHub",
+  "short_name": "WarframeHub",
   "start_url": "./",
   "display": "standalone",
   "background_color": "#04100f",

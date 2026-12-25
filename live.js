@@ -86,9 +86,11 @@ const loadNow = async () => {
   const due = Object.keys(SOURCES).filter(id => !now(id)), paths = [...new Set(due.map(id => SOURCES[id][0]))];
   await Promise.all(paths.map(async path => {
     let raw; try { raw = await get(path); } catch { return; }
-    const end = Date.parse(raw?.expiry); if (!(end > Date.now())) return; // left over from before the reset
+    const end = Date.parse(raw?.expiry), since = Date.parse(raw?.activation);
     for (const id of due) if (SOURCES[id][0] === path) try {
-      const [, read, weekly, ok] = SOURCES[id], d = read(raw);
+      const [, read, weekly, ok] = SOURCES[id];
+      if (!(weekly ? since >= monday() || end > Date.now() : end > Date.now())) continue; // left over from before the reset
+      const d = read(raw);
       if (ok(d)) held[id] = {...d, end: weekly ? monday() + WEEK : end};
     } catch {}
     try { localStorage.setItem(STORE, JSON.stringify(held)); } catch {}

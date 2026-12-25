@@ -2,14 +2,14 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Warframe reset checklist</title>
-<meta name="claude:search" content="A checklist of Warframe daily and weekly tasks with countdowns to each reset in local time. Tick tasks off, and ticks clear themselves when the game resets. Add your own tasks, or hide and remove ones you skip. Looks like the in-game star map: a live 3D Origin System you can turn, beside an indigo panel of tasks with game art. Finishing tasks marks planets with gold laurels. Also a dailies and weeklies tracker, reset timer, to-do list.">
+<title>WarframeHub</title>
+<meta name="claude:search" content="A checklist of Warframe daily and weekly tasks with countdowns to each reset in local time. Tick tasks off, and ticks clear themselves when the game resets. Add your own tasks, or hide and remove ones you skip. Looks like the in-game star map: a live 3D Origin System you can turn, beside an indigo panel of tasks with game art. Finishing tasks turns planet names gold. Also a dailies and weeklies tracker, reset timer, to-do list.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <link rel="icon" href="img/icon.png">
 <link rel="apple-touch-icon" href="img/icon.png">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#160638">
-<meta name="apple-mobile-web-app-title" content="WF Checklist">
+<meta name="apple-mobile-web-app-title" content="WarframeHub">
 <link rel="preload" href="fonts/reset-titling.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/alegreya-sc-500.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/roboto-latin-400.woff2" as="font" type="font/woff2" crossorigin>
@@ -34,8 +34,6 @@ body{margin:0;color:var(--ink);font:16px/1.4 Roboto,system-ui,sans-serif;overflo
 .no3d body{background:#04100f url(img/system.webp) 50% 0/cover fixed}
 #tags{text-transform:uppercase;position:fixed;inset:0;pointer-events:none;overflow:hidden;font:500 16px/1 var(--map);letter-spacing:.24em;color:#e4e3d8;text-shadow:0 0 6px #000,0 1px 2px #000}
 #tags span{position:absolute;left:0;top:0;white-space:nowrap;opacity:0;transition:opacity .3s}
-#tags svg{width:24px;height:16px;margin-right:8px;vertical-align:-3px;color:#8d9a94;opacity:.45}
-#tags .won svg{color:var(--gold);opacity:1;filter:drop-shadow(0 0 4px #e9c87799)}
 #tags .won{color:#fff3d0}
 #space{position:relative;z-index:1;height:44vh;height:44svh;min-height:290px;pointer-events:none;padding:calc(14px + var(--top)) 16px 0}
 h1{margin:0;font:500 20px/1.1 var(--map);letter-spacing:.1em;text-shadow:0 1px 6px #000}
@@ -111,6 +109,15 @@ summary{min-height:44px;display:flex;align-items:center;gap:10px;cursor:pointer;
 summary::-webkit-details-marker{display:none}summary::before{content:"";width:9px;height:9px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(-45deg);margin:0 3px}details[open] summary::before{transform:rotate(45deg)}
 .week{padding:10px 0;border-top:1px solid var(--edge)}.week h4{margin:0 0 8px;font:500 15px/1.2 Roboto,sans-serif;color:var(--ink)}
 .week div{display:flex;flex-wrap:wrap;gap:8px}.week button{min-height:44px;padding:0 12px;border:1px solid var(--edge);background:#1d0a48;font-size:15px}.week button[aria-pressed=true]{border-color:var(--gold);color:var(--gold)}.week button[aria-pressed=true]::before{content:"✓ "}
+.info{grid-template-columns:92px minmax(0,1fr)}
+.wares{display:grid;gap:6px}@container(min-width:600px){.wares{grid-template-columns:1fr 1fr}}
+.ware{display:grid;grid-template-columns:56px minmax(0,1fr) auto;gap:12px;align-items:center;min-height:58px;padding:0 10px 0 0;border:1px solid var(--edge);background:#1d0a48;text-align:start;font-size:16px;line-height:1.2;overflow-wrap:anywhere}
+.ware .art{display:grid;place-items:center;align-self:stretch;min-height:56px;position:relative;overflow:hidden;background:radial-gradient(circle,#9a6bf2 0,#4b2394 48%,#1d0a48 85%)}
+.ware .art img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;padding:3px}.ware .art:not(:has(img))::before{content:attr(data-letter);font:400 30px/1 var(--title);color:#d9c8ff}
+.ware .what{padding:8px 0}.ware small{display:block;margin-top:2px;font-size:14px;color:#c3b1e6}
+.ware b{display:flex;align-items:center;gap:6px;font:400 24px/1 var(--title);color:var(--gold);font-variant-numeric:tabular-nums}.ware b img{width:20px;height:24px;object-fit:contain}
+.ware[aria-pressed=true]{border-color:var(--gold)}.ware[aria-pressed=true] .what{color:var(--gold)}.ware[aria-pressed=true] .what::before{content:"✓ "}button.ware:hover{border-color:var(--lilac)}
+.ducat{width:17px;height:20px;object-fit:contain;vertical-align:-4px}.extra h4{margin:0 0 8px;font-weight:500;color:var(--lilac)}.extra details .wares{margin-top:4px}
 .off .pic{opacity:.35}.off .nm::after{content:" (hidden)";color:#c3b1e6;font-weight:400}
 .acts{display:flex;gap:8px;padding:8px 10px;border-top:1px solid var(--edge)}
 .btn{min-height:46px;padding:0 16px;border:1px solid var(--edge);background:#2d1268;color:#d9c8ff;font-weight:700;text-transform:uppercase;font-size:15px}
@@ -155,7 +162,7 @@ section{padding:0 20px}
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="laurel" viewBox="0 0 40 26"><path fill="currentColor" d="M20 5l7 7-3 1-4-4-4 4-3-1zM20 11l5 5-2 1-3-3-3 3-2-1zM10 5C4 8 2 14 5 20c-1-6 1-11 5-15zM5 3C0 7-1 14 2 19 1 13 2 8 5 3zM6 21c3 4 7 5 12 4-5-1-8-3-10-6zM30 5c6 3 8 9 5 15 1-6-1-11-5-15zM35 3c5 4 6 11 3 16 1-6 0-11-3-16zM34 21c-3 4-7 5-12 4 5-1 8-3 10-6z"/></symbol></svg>
 <canvas id="map" aria-hidden="true"></canvas>
 <div id="tags" aria-hidden="true"></div>
-<div id="space"><h1>Warframe reset checklist</h1></div>
+<div id="space"><h1>WarframeHub</h1></div>
 <main>
 <div class="tabs" role="tablist" aria-label="Task list">
 <button role="tab" id="tab-daily" aria-controls="daily"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.5"/><path d="M12 1v4M12 19v4M1 12h4M19 12h4M4.500 4.500l2.600 2.600M16.900 16.900l2.600 2.600M4.500 19.500l2.600-2.600M16.900 7.100l2.600-2.600"/></svg><span>Daily</span><b id="cd-daily"></b><i id="n-daily"></i></button>
@@ -221,6 +228,7 @@ const WEEKLY=[
 ['clan','Clan weekly initiatives','',{g:M}],
 ['eximus','Oops! All Eximus!','Fables & Frontiers',{g:M,off:1}],
 ['conclave-week','Conclave weekly challenges','',{g:M,off:1,r:'conclaveWeek'}],
+['baro','Baro Ki’Teer','Void Trader',{g:V,r:'baro'}],
 ['bird3','Bird 3','Archon Shard',{g:V}],
 ['teshin','Teshin','Steel Path Honors and Riven Cipher',{g:V}],
 ['palladino','Palladino','Iron Wake',{g:V}],
@@ -248,7 +256,8 @@ const eastern=hour=>t=>{
   for(let d=-2;d<=2;d++)for(const u of[hour+4,hour+5]){const x=mid+d*D+u*H;if(+ny.format(x)===hour)at.push(x)}
   return[at.filter(x=>x<=t).pop(),at.find(x=>x>t)];
 };
-const CLOCK={daily:fixed(D,0),weekly:fixed(W,4*D),sortie:eastern(12),conclaveDay:eastern(13),conclaveWeek:fixed(W,D)}; // 1 Jan 1970 was a Thursday
+const CLOCK={daily:fixed(D,0),weekly:fixed(W,4*D),sortie:eastern(12),conclaveDay:eastern(13),conclaveWeek:fixed(W,D), // 1 Jan 1970 was a Thursday
+  baro:t=>window.baro?.period()||[0,0]}; // from baro.js. A period that starts at 0 means he is away: he is then shown, but is not a task
 
 const KEY='wf-checklist-v1',$=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
@@ -270,7 +279,8 @@ const save=()=>{const raw=JSON.stringify(S);try{localStorage.setItem(KEY,raw)}ca
 // sync.js (accounts): fresh() reads what another tab saved, and is false if the list is now someone else's.
 const fresh=()=>window.sync?.fresh()??true;
 
-const all=()=>[...BASE.filter(t=>!S.removed.includes(t.id)),...S.custom.map(c=>({note:'',r:c.list,g:'Your tasks',...c}))];
+const all=()=>[...BASE.filter(t=>!S.removed.includes(t.id)&&(t.id!=='baro'||window.baro?.period())),...S.custom.map(c=>({note:'',r:c.list,g:'Your tasks',...c}))];
+const isTask=t=>CLOCK[t.r](Date.now())[0]>0;
 const count=t=>{const d=S.done[t.id];return d&&d.p===CLOCK[t.r](Date.now())[0]?Math.min(d.n,t.max):0};
 const two=n=>String(n).padStart(2,'0');
 const left=ms=>{const s=Math.max(0,Math.ceil(ms/1000)),d=Math.floor(s/86400),h=Math.floor(s/3600)%24,m=Math.floor(s/60)%60;return d?`${d}d ${h}h ${two(m)}m`:`${h}h ${two(m)}m ${two(s%60)}s`};
@@ -278,7 +288,7 @@ const when=t=>new Date(t).toLocaleString([],{weekday:'short',hour:'numeric',minu
 
 $('fMax').innerHTML=[1,2,3,4,5,6,7,8,9,10].map(n=>`<option>${n}</option>`).join('');
 
-const resets=(r,now=Date.now())=>{const e=CLOCK[r](now)[1];return`Resets ${when(e)}, in ${left(e-now)}`};
+const resets=(r,now=Date.now())=>{const[s,e]=CLOCK[r](now);return`${r!=='baro'?'Resets':s?'Leaves':'Arrives'} ${when(e)}, in ${left(e-now)}`};
 const row=t=>{
   const n=count(t),done=n>=t.max,off=S.hidden.includes(t.id),name=esc(t.name),id=esc(t.id);
   const note=window.live?.note?.(t.id)||t.note,extra=editing?'':window.live?.extra?.(t.id,S.owned)||'';
@@ -287,7 +297,8 @@ const row=t=>{
   const aria=t.max>1?`aria-label="${name}, ${n} of ${t.max} done"`:`role="checkbox" aria-checked="${done}"`;
   const cls=[done?'done':n?'part':'',off&&'off',BIG.includes(t.id)&&'big',extra&&'wide',POP.includes(t.id)&&'pop'].filter(Boolean).join(' ');
   const ring='<svg class="ring" viewBox="0 0 44 44"><path d="M16 6C8 9 5 15 5 22s3 13 11 16M28 6c8 3 11 9 11 16s-3 13-11 16M22 3v5M22 36v5"/></svg><svg class="won" viewBox="0 0 40 26"><use href="#laurel"/></svg>';
-  return `<li class="${cls}" data-key="${id}"><button class="task" data-tick="${id}" ${aria}><span class="pic"${t.id==='archon'?' style="background:url(img/hero-weekly.webp) 50% 45%/cover"':''}><img src="img/${art(t)}.webp" alt=""></span><span class="txt"><span class="nm">${name}</span>${note?`<small>${esc(note)}</small>`:''}${own}${pips}</span><span class="box">${ring}${n&&!done?`<em>${n}</em>`:''}</span></button>${extra}${editing?`<div class="acts"><button class="btn" data-hide="${id}" aria-label="${off?'Show':'Hide'} ${name}">${off?'Show':'Hide'}</button><button class="btn" data-remove="${id}" aria-label="Remove ${name}">Remove</button></div>`:''}</li>`;
+  const[open,close,box]=isTask(t)?[`<button class="task" data-tick="${id}" ${aria}>`,'</button>',`<span class="box">${ring}${n&&!done?`<em>${n}</em>`:''}</span>`]:['<div class="task info">','</div>',''];
+  return `<li class="${cls}" data-key="${id}">${open}<span class="pic"${t.id==='archon'?' style="background:url(img/hero-weekly.webp) 50% 45%/cover"':''}><img src="img/${art(t)}.webp" alt=""></span><span class="txt"><span class="nm">${name}</span>${note?`<small>${esc(note)}</small>`:''}${own}${pips}</span>${box}${close}${extra}${editing?`<div class="acts"><button class="btn" data-hide="${id}" aria-label="${off?'Show':'Hide'} ${name}">${off?'Show':'Hide'}</button><button class="btn" data-remove="${id}" aria-label="Remove ${name}">Remove</button></div>`:''}</li>`;
 };
 // Changes only what differs from the new HTML. Rebuilding the list instead makes Safari jump to the top of the page.
 const patch=window.patch=(el,html)=>{const t=document.createElement('template');t.innerHTML=html;morph(el,t.content)};
@@ -316,9 +327,9 @@ const draw=()=>{
     let g,html='';
     for(const t of shown){if(t.g!==g){html+=(html?'</ul>':'')+(t.g?`<h3>${esc(t.g)}</h3>`:'')+'<ul>';g=t.g}else if(!html)html='<ul>';html+=row(t)}
     html=html?html+'</ul>':`<p class="empty">${active.length?'All done until the next reset.':'Nothing on this list. Use Edit list or Add task to fill it.'}</p>`;
-    const ok=active.filter(t=>count(t)>=t.max).length;won+=ok;total+=active.length;
-    patch($(list),`<div class="top"><h2>${list==='daily'?'Daily':'Weekly'} reset <span id="at-${list}">${when(CLOCK[list](Date.now())[1])}</span></h2><span>${active.length&&ok===active.length?'All clear':`${ok} of ${active.length}`}</span></div>${html}`);
-    $('n-'+list).textContent=active.length-ok;$('n-'+list).title='left to do';
+    const due=active.filter(isTask),ok=due.filter(t=>count(t)>=t.max).length;won+=ok;total+=due.length;
+    patch($(list),`<div class="top"><h2>${list==='daily'?'Daily':'Weekly'} reset <span id="at-${list}">${when(CLOCK[list](Date.now())[1])}</span></h2><span>${due.length&&ok===due.length?'All clear':`${ok} of ${due.length}`}</span></div>${html}`);
+    $('n-'+list).textContent=due.length-ok;$('n-'+list).title='left to do';
   }
   document.body.classList.toggle('editing',editing);
   $('hideDone').setAttribute('aria-pressed',S.hideDone);
@@ -394,9 +405,10 @@ if(hot?.ready)hot.ready(start);else start(hot?.data);
 }
 </script>
 <script src="three-0.159.0.min.js"></script>
-<script src="map.js?v=3"></script>
+<script src="map.js?v=4"></script>
 <script src="calendar.js?v=1"></script>
-<script src="live.js?v=4"></script>
+<script src="live.js?v=5"></script>
+<script src="baro.js?v=1"></script>
 <script src="sync-config.js?v=3"></script>
 <script src="sync.js?v=2"></script>
 </body>

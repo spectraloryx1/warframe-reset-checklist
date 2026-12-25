@@ -1,6 +1,6 @@
 // The Origin System behind the checklist: a live 3D star map.
 // The page talks to it with events on window:
-//   'map-progress' {detail: 0..1}  share of tasks done; that share of the planets gets a gold laurel
+//   'map-progress' {detail: 0..1}  share of tasks done; that share of the planet names turns gold
 //   'map-focus'    {detail: name}  flies to that planet
 //   'map-size'     something over the map has changed place
 (() => {
@@ -405,7 +405,7 @@ const planets = P.map(([name, x, z, size, look, dark, mid, light, o = {}], i) =>
   if (o.model) MODELS[o.model](group, body);
   planet.spin = group.getObjectByName('spin');
   planet.tag = document.createElement('span');
-  planet.tag.innerHTML = '<svg viewBox="0 0 40 26"><use href="#laurel"/></svg>'; planet.tag.append(name); tags.append(planet.tag);
+  planet.tag.textContent = name; tags.append(planet.tag);
   return planet;
 });
 const find = name => planets.find(p => p.name === name);
