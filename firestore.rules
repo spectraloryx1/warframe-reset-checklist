@@ -1,0 +1,17 @@
+rules_version = '2';
+// Each person can read and write one document, their own. Paste this whole file under Firestore > Rules, then Publish.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /users/{uid} {
+      function mine() { return request.auth != null && request.auth.uid == uid; }
+      allow get, delete: if mine();
+      allow create, update: if mine()
+        && request.resource.data.keys().hasOnly(['v', 'data', 'at'])
+        && request.resource.data.keys().hasAll(['v', 'data', 'at'])
+        && request.resource.data.v == 1
+        && request.resource.data.data is string
+        && request.resource.data.data.size() <= 100000
+        && request.resource.data.at == request.time;
+    }
+  }
+}

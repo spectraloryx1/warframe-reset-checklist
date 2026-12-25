@@ -159,7 +159,7 @@ section{padding:0 20px}
 <div class="cols"><section id="daily" role="tabpanel" aria-labelledby="tab-daily"></section><section id="weekly" role="tabpanel" aria-labelledby="tab-weekly"></section><section id="fissures" role="tabpanel" aria-labelledby="tab-fissures" hidden></section></div>
 <button class="btn" id="restore" hidden>Restore original tasks</button>
 <footer>
-<p>Ticks and changes are saved in this browser only. On a computer you can drag and zoom the map; tap a planet to fly to it.</p>
+<p><span id="stored">Ticks and changes are saved in this browser only.</span> On a computer you can drag and zoom the map; tap a planet to fly to it.</p>
 <p>Tasks and reset times checked on 25 December 2026 against the Warframe wiki: <a href="https://wiki.warframe.com/w/Daily_Reset">daily reset</a>, <a href="https://wiki.warframe.com/w/Weekly_Reset">weekly reset</a>, <a href="https://wiki.warframe.com/Sortie">Sortie</a>, <a href="https://wiki.warframe.com/Archon_Hunt">Archon Hunt</a>, <a href="https://wiki.warframe.com/w/The_Circuit">The Circuit</a>.</p>
 <p>Unofficial, non-commercial fan page, not affiliated with Digital Extremes. Warframe art belongs to Digital Extremes and comes from the <a href="https://github.com/WFCD/warframe-items">warframe-items</a> image set.</p>
 </footer>
@@ -251,7 +251,9 @@ const parse=raw=>{
 };
 let S=blank(),editing=false,undo=null,timer;
 try{S=parse(localStorage.getItem(KEY));localStorage.setItem(KEY+'-test','1');localStorage.removeItem(KEY+'-test')}catch{$('warn').hidden=false}
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch{$('warn').hidden=false}};
+const save=()=>{const raw=JSON.stringify(S);try{localStorage.setItem(KEY,raw)}catch{$('warn').hidden=false}window.sync?.saved(raw)};
+// sync.js (accounts): fresh() reads what another tab saved, and is false if the list is now someone else's.
+const fresh=()=>window.sync?.fresh()??true;
 
 const all=()=>[...BASE.filter(t=>!S.removed.includes(t.id)),...S.custom.map(c=>({note:'',r:c.list,g:'Your tasks',...c}))];
 const count=t=>{const d=S.done[t.id];return d&&d.p===CLOCK[t.r](Date.now())[0]?Math.min(d.n,t.max):0};
@@ -315,7 +317,7 @@ const clocks=()=>{
 const tick=()=>{const p=Object.values(CLOCK).map(c=>c(Date.now())[0]).join();if(p!==periods){periods=p;draw()}else clocks()};
 const hush=()=>{$('toast').hidden=true;undo=null};
 // Runs a change, saves it and offers to put the old state back.
-const change=(msg,fn)=>{const old=JSON.stringify(S);fn();save();draw();clearTimeout(timer);if(!msg)return hush();undo=old;$('toast').firstChild.textContent=msg;$('toast').hidden=false;timer=setTimeout(hush,7000)};
+const change=(msg,fn)=>{if(!fresh())return;const old=JSON.stringify(S);fn();save();draw();clearTimeout(timer);if(!msg)return hush();undo=old;$('toast').firstChild.textContent=msg;$('toast').hidden=false;timer=setTimeout(hush,7000)};
 
 document.querySelector('.cols').addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b)return;
@@ -332,9 +334,9 @@ document.querySelector('.cols').addEventListener('click',e=>{
     if(S.custom.some(c=>c.id===id)){S.custom=S.custom.filter(c=>c.id!==id);S.hidden=S.hidden.filter(x=>x!==id);delete S.done[id]}else S.removed.push(id);
   });
 });
-$('toast').lastChild.onclick=()=>{if(undo){S=parse(undo);save();draw()}hush()};
+$('toast').lastChild.onclick=()=>{if(fresh()&&undo){S=parse(undo);save();draw()}hush()};
 $('hideDone').onclick=()=>change('',()=>{S.hideDone=!S.hideDone});
-const show=tab=>{S.tab=tab;save();draw();const m=document.querySelector('main');if(innerWidth<900){const y=m.getBoundingClientRect().top;if(y<0)scrollBy(0,y)}else m.scrollTop=0};
+const show=tab=>{fresh();S.tab=tab;save();draw();const m=document.querySelector('main');if(innerWidth<900){const y=m.getBoundingClientRect().top;if(y<0)scrollBy(0,y)}else m.scrollTop=0};
 const TABS=['daily','weekly','fissures'];
 for(const k of TABS){
   $('tab-'+k).onclick=()=>show(k);
@@ -351,6 +353,8 @@ $('form').onsubmit=e=>{
   $('form').reset();openForm(false);$('add').focus();keep();
 };
 $('restore').onclick=()=>change('Original tasks restored',()=>{S.removed=[]});
+// How sync.js reads and replaces the list. keep(state) updates what Undo goes back to; without it, Undo is dropped.
+window.app={KEY,blank,parse,get:()=>S,set(s,keep){S=s;if(keep&&undo)undo=JSON.stringify(keep(parse(undo)));else hush();draw()}};
 addEventListener('storage',e=>{if(e.key===KEY){S=parse(e.newValue);hush();draw()}});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)tick()});
 
@@ -366,5 +370,7 @@ if(hot?.ready)hot.ready(start);else start(hot?.data);
 <script src="three-0.159.0.min.js"></script>
 <script src="map.js"></script>
 <script src="live.js?v=2"></script>
+<script src="sync-config.js"></script>
+<script src="sync.js?v=1"></script>
 </body>
 </html>
