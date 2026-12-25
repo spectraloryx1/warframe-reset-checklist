@@ -656,8 +656,9 @@ const size = () => {
   const h1 = space.querySelector('h1');
   solid = [];
   if (h1) { const range = document.createRange(); range.selectNodeContents(h1); const b = range.getBoundingClientRect(); solid.push({x: b.left + b.width / 2, y: b.bottom - r.top + 4, w: b.width, h: b.height + 8}); }
-  const button = document.getElementById('acct')?.getBoundingClientRect(); // made by sync.js
-  if (button) solid.push({x: button.left + button.width / 2, y: button.bottom - r.top + 4, w: button.width + 8, h: button.height + 8});
+  for (const link of space.querySelectorAll('.btn')) { // the way to the Mastery page, and the account button that sync.js makes
+    const b = link.getBoundingClientRect(); solid.push({x: b.left + b.width / 2, y: b.bottom - r.top + 4, w: b.width + 8, h: b.height + 8});
+  }
   dirty = true;
 };
 

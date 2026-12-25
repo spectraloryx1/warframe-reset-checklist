@@ -56,10 +56,13 @@ const known = i => {
   const relic = /^(Lith|Meso|Neo|Axi) \S+ Relic/.exec(name);
   return {...i, path, id, name, art: relic ? `img/relic-${relic[1].toLowerCase()}.webp` : file ? ART + encodeURIComponent(file) : ''};
 };
+// Whether he sells something that is already owned. Weapons and companions that give mastery share their mark with the Mastery page.
+const state = (i, owned) => window.app.get().items[i.name] || (owned.includes('baro:' + i.id) ? 2 : 0);
+const has = (i, owned) => hub.MASTERY.has(i.name) ? hub.isOwned(state(i, owned)) : owned.includes('baro:' + i.id);
 const ware = (i, own, owned) => {
-  const has = own && owned.includes('baro:' + i.id), tag = own ? 'button' : 'div';
-  return `<${tag} class="ware" data-key="${esc(i.uniqueName)}"${own ? ` data-own="${esc('baro:' + i.id)}" aria-pressed="${has}"` : ''}><span class="art" data-letter="${esc(i.name[0])}">${i.art && !broken.has(i.art) ? `<img src="${esc(i.art)}" alt="" loading="lazy" decoding="async">` : ''}</span>
-    <span class="what">${esc(i.name)}${i.credits ? `<small>${i.credits.toLocaleString()} credits</small>` : ''}</span>${i.ducats ? `<b aria-label="${i.ducats} ducats" role="img">${i.ducats}<img src="img/ducat.webp" alt=""></b>` : ''}</${tag}>`;
+  const got = own && has(i, owned), tag = own ? 'button' : 'div', gives = hub.MASTERY.has(i.name), n = gives ? state(i, owned) : 0;
+  return `<${tag} class="ware" data-key="${esc(i.uniqueName)}"${own ? ` data-${gives ? 'item' : 'own'}="${esc(gives ? i.name : 'baro:' + i.id)}" aria-pressed="${got}"` : ''}><span class="art" data-letter="${esc(i.name[0])}">${i.art && !broken.has(i.art) ? `<img src="${esc(i.art)}" alt="" loading="lazy" decoding="async">` : ''}</span>
+    <span class="what">${esc(i.name)}${i.credits ? `<small>${i.credits.toLocaleString()} credits</small>` : ''}${gives ? `<small class="state ${hub.shows(n)}">${hub.mark(n) || 'Gives mastery'}</small>` : ''}</span>${i.ducats ? `<b aria-label="${i.ducats} ducats" role="img">${i.ducats}<img src="img/ducat.webp" alt=""></b>` : ''}</${tag}>`;
 };
 const stock = owned => {
   const v = now(); if (!v || !here(v)) return '';
@@ -67,8 +70,8 @@ const stock = owned => {
   const items = v.inventory.map(known).sort((a, b) => b.name.startsWith('Primed ') - a.name.startsWith('Primed ') || a.name.localeCompare(b.name));
   return `<div class="extra"><p>Prices are in <img class="ducat" src="img/ducat.webp" alt=""> ducats and credits. Tap what you own.</p>${GROUPS.map(([title, , short, own], n) => {
     const mine = items.filter(i => GROUPS.findIndex(g => g[1].test(i.path)) === n); if (!mine.length) return '';
-    const list = `<div class="wares">${mine.map(i => ware(i, own, owned)).join('')}</div>`, has = own ? mine.filter(i => owned.includes('baro:' + i.id)).length : 0;
-    return short && mine.length < 9 ? `<div id="baro-${n}"><h4>${title}</h4>${list}</div>` : `<details id="baro-${n}"><summary>${title} (${mine.length}${has ? `, ${has} owned` : ''})</summary>${list}</details>`;
+    const list = `<div class="wares">${mine.map(i => ware(i, own, owned)).join('')}</div>`, mineNow = own ? mine.filter(i => has(i, owned)).length : 0;
+    return short && mine.length < 9 ? `<div id="baro-${n}"><h4>${title}</h4>${list}</div>` : `<details id="baro-${n}"><summary>${title} (${mine.length}${mineNow ? `, ${mineNow} owned` : ''})</summary>${list}</details>`;
   }).join('')}</div>`;
 };
 const where = v => { const [, relay = '', planet = ''] = /^(.*?)(?: \((.*)\))?$/.exec(v.location) || []; return {relay, planet}; };

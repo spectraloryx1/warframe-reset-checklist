@@ -4,8 +4,11 @@ A checklist of Warframe's daily and weekly tasks, with reset countdowns, live vo
 
 ## Files
 
-- `index.html`: the page, the task list and the reset clocks
-- `live.js`: void fissures, Sortie, Archon Hunt, Circuit choices and Teshin's offer from the [Warframe community feed](https://github.com/WFCD/warframe-status)
+- `index.html`: the checklist page and the reset clocks
+- `mastery.html`, `mastery.js`, `mastery.css`: the Mastery page, with every item that gives mastery and what is owned and mastered
+- `mastery-items.js`: that list of items. Keep its order, because import links count on it
+- `state.js`: what both pages share: the tasks, the saved state and the Circuit's rotations. `style.css` has the shared looks
+- `live.js`: void fissures and the Sortie from [Tenno Tools](https://tenno.tools), and Archon Hunt, Circuit choices and Teshin's offer from the [Warframe community feed](https://github.com/WFCD/warframe-status)
 - `calendar.js`: the 1999 Calendar panel: this week's to-dos, prizes and overrides, from the same feed
 - `baro.js`: Baro Ki'Teer's visits and stock, from the same feed. `baro-items.json` has the names and pictures of what he sells
 - `map.js`: the 3D star map, drawn with three.js
@@ -13,7 +16,7 @@ A checklist of Warframe's daily and weekly tasks, with reset countdowns, live vo
 - `sync-config.js`: the Firebase project's public settings. Accounts are off while they are empty
 - `firestore.rules`: who can read and write saved lists. Publish it in the Firebase console
 - `fonts/`: the site's fonts and their licences
-- `img/`: task art, with the Circuit's Warframes and weapons in `img/pick/`
+- `img/`: task art, with the Circuit's Warframes and weapons in `img/pick/` and the Mastery page's items in `img/m/`
 
 There is no build step. To run it locally, serve the folder with any static server, such as `npx http-server`.
 

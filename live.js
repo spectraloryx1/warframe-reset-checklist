@@ -68,10 +68,9 @@ const loadFissures = async () => {
 
 const WEEK = 7 * 864e5, STORE = 'wf-live-now';
 const monday = () => Math.floor((Date.now() - 4 * 864e5) / WEEK) * WEEK + 4 * 864e5; // the last weekly reset; 1 Jan 1970 was a Thursday
-// Rotation orders from the wiki. The feed says which week it is now; these say what comes after.
+// Rotation orders from the wiki. The feed says which week it is now; these say what comes after. The Circuit's are in state.js.
+const hub = window.hub, {FRAMES, INCARNONS, mark, shows} = hub;
 const ARCHONS = [['Boreal', 'Azure'], ['Amar', 'Crimson'], ['Nira', 'Amber']];
-const FRAMES = ['Excalibur,Trinity,Ember', 'Loki,Mag,Rhino', 'Ash,Frost,Nyx', 'Saryn,Vauban,Nova', 'Nekros,Valkyr,Oberon', 'Hydroid,Mirage,Limbo', 'Mesa,Chroma,Atlas', 'Ivara,Inaros,Titania', 'Nidus,Octavia,Harrow', 'Gara,Khora,Revenant', 'Garuda,Baruuk,Hildryn'].map(w => w.split(','));
-const INCARNONS = ['Braton,Lato,Skana,Paris,Kunai', 'Boar,Gammacor,Angstrum,Gorgon,Anku', 'Bo,Latron,Furis,Furax,Strun', 'Lex,Magistar,Boltor,Bronco,Ceramic Dagger', 'Torid,Dual Toxocyst,Dual Ichor,Miter,Atomos', 'Ack & Brunt,Soma,Vasto,Nami Solo,Burston', 'Zylok,Sibear,Dread,Despair,Hate', 'Dera,Sybaris,Cestra,Sicarus,Okina', 'Vectis,Stug,Ballistica,Destreza,Obex'].map(w => w.split(','));
 
 const missions = s => ({boss: s.boss, steps: (s.variants?.length ? s.variants : s.missions || []).map(m => words(m.missionType || m.type)).filter(Boolean)});
 const choices = category => d => ({names: d.choices.find(c => c.category === category).choices.map(String)});
@@ -121,13 +120,16 @@ const shards = () => {
 };
 const circuit = (id, table, kind, owned) => {
   const d = now(id); if (!d) return '';
-  const own = name => `data-own="${esc(name)}" aria-pressed="${owned.includes(name)}"`;
+  // A Warframe's tick is its mark on the Mastery page. On the Steel Path the tick is for the Incarnon Genesis, and the weapon's own mark is only shown.
+  const frames = kind === 'frames', items = window.app.get().items, has = name => frames ? items[name] > 1 : owned.includes(name);
+  const own = name => frames ? `data-item="${esc(name)}" aria-pressed="${hub.isOwned(items[name])}"` : `data-own="${esc(name)}" aria-pressed="${owned.includes(name)}"`;
+  const status = name => { const n = items[name], text = frames ? mark(n) || 'Not checked' : n === 1 ? 'Weapon to get' : mark(n); return text && hub.MASTERY.has(name) ? `<small class="state ${shows(n)}">${text}</small>` : ''; };
   const at = table.findIndex(w => w.length === d.names.length && w.every(name => d.names.includes(name))), every = table.flat();
   const later = at < 0 ? [] : table.slice(1).map((_, i) => table[(at + i + 1) % table.length]);
-  return `<div class="extra"><p>This week’s choices. Tap the ones you own.</p><div class="picks ${kind}">${d.names.map(name =>
-    `<button class="pick" ${own(name)}><span class="art">${every.includes(name) ? `<img src="img/pick/${slug(name)}.webp" alt="">` : ''}</span><span class="cap">${esc(name)}</span>${owned.includes(name) ? '<span class="own" aria-hidden="true">Owned</span>' : ''}</button>`).join('')}</div>
-    ${later.length ? `<details id="weeks-${id}"><summary data-weeks="${id}">Coming weeks (${every.filter(name => owned.includes(name)).length} of ${every.length} owned)</summary>${later.map((w, i) =>
-      `<div class="week"><h4>${ahead(i + 1)}, ${day(i + 1)}</h4><div>${w.map(name => `<button ${own(name)}>${esc(name)}</button>`).join('')}</div></div>`).join('')}</details>` : ''}</div>`;
+  return `<div class="extra"><p>${frames ? 'This week’s choices. Tap the ones you own. The marks are the same as on the <a href="mastery.html">Mastery page</a>.' : 'This week’s choices. Tap the Incarnon Geneses you own. Below each name is the weapon’s mastery.'}</p><div class="picks ${kind}">${d.names.map(name =>
+    `<button class="pick${has(name) ? ' has' : ''}" ${own(name)}><span class="art">${every.includes(name) ? `<img src="img/pick/${slug(name)}.webp" alt="">` : ''}</span><span class="cap">${esc(name)}${status(name)}</span>${(frames ? hub.isOwned(items[name]) : owned.includes(name)) ? '<span class="own" aria-hidden="true">Owned</span>' : ''}</button>`).join('')}</div>
+    ${later.length ? `<details id="weeks-${id}"><summary data-weeks="${id}">Coming weeks (${every.filter(has).length} of ${every.length} ${frames ? 'owned or mastered' : 'owned'})</summary>${later.map((w, i) =>
+      `<div class="week"><h4>${ahead(i + 1)}, ${day(i + 1)}</h4><div>${w.map(name => `<button class="${has(name) ? 'has' : ''}" ${own(name)}>${esc(name)}</button>`).join('')}</div></div>`).join('')}</details>` : ''}</div>`;
 };
 window.live = {
   note(id) {

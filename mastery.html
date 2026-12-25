@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Mastery | WarframeHub</title>
+<meta name="description" content="Every Warframe item that gives mastery: what you own, what you have mastered and what is left.">
+<link rel="icon" href="img/icon.png">
+<link rel="apple-touch-icon" href="img/icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#160638">
+<meta name="apple-mobile-web-app-title" content="WarframeHub">
+<link rel="preload" href="fonts/reset-titling.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/roboto-latin-400.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css?v=1">
+<link rel="stylesheet" href="mastery.css?v=1">
+</head>
+<body>
+<div id="space"><h1>WarframeHub</h1><a class="btn" href="./">Checklist</a></div>
+<main>
+<div class="top"><h2>Mastery</h2><span id="sum"></span></div>
+<p id="warn" hidden>This browser is blocking storage, so your marks will be lost when you close the page.</p>
+<div id="import" hidden></div>
+<div id="total"></div>
+<div id="groups" role="group" aria-label="Type of item"></div>
+<div id="find">
+<label><span>Find an item</span><input id="q" type="search" placeholder="Find an item" autocomplete="off" autocapitalize="none" spellcheck="false"></label>
+<div id="filters" role="group" aria-label="Show"></div>
+</div>
+<p id="count" role="status"></p>
+<ul id="items"></ul>
+<footer>
+<p><span id="stored">Ticks and changes are saved in this browser only.</span></p>
+<p>The list has every item that gives mastery, checked on 25 December 2026 against the <a href="https://wiki.warframe.com/w/Mastery_Rank/Checklist">Warframe wiki</a>. The three Founders items can no longer be earned, so they count only if you have mastered them. Missions, junctions and Intrinsics also give mastery and are not listed here.</p>
+<p>Unofficial, non-commercial fan page, not affiliated with Digital Extremes. Warframe art belongs to Digital Extremes and comes from the <a href="https://github.com/WFCD/warframe-items">warframe-items</a> image set.</p>
+</footer>
+</main>
+<div id="toast" role="status" hidden><span></span><button>Undo</button></div>
+<script src="mastery-items.js?v=1"></script>
+<script src="state.js?v=1"></script>
+<script src="mastery.js?v=1"></script>
+<script src="sync-config.js?v=3"></script>
+<script src="sync.js?v=4"></script>
+</body>
+</html>

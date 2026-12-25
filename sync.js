@@ -4,6 +4,7 @@
 // Every tick, own task, hidden, removed or owned item is one entry: key -> [time it changed, value], where 0 means "taken away".
 // Two copies merge entry by entry and the later change wins, so nothing is overwritten as a whole.
 //   d:<task> [period start, count]   c:<own task> [name, list, max]   h:<task> hidden   r:<task> removed   o:<name> owned
+//   i:<item> its mastery mark, 1 to 4 (see state.js)
 // The open tab and Hide done stay on each device.
 (() => {
 const {google, ...config} = window.SYNC_CONFIG || {}, app = window.app;
@@ -17,7 +18,8 @@ const esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';'
 const flat = s => Object.fromEntries([
   ...Object.entries(s.done).map(([id, d]) => ['d:' + id, [d.p, d.n]]),
   ...s.custom.map(c => ['c:' + c.id, [c.name, c.list, c.max]]),
-  ...s.hidden.map(id => ['h:' + id, 1]), ...s.removed.map(id => ['r:' + id, 1]), ...s.owned.map(id => ['o:' + id, 1])
+  ...s.hidden.map(id => ['h:' + id, 1]), ...s.removed.map(id => ['r:' + id, 1]), ...s.owned.map(id => ['o:' + id, 1]),
+  ...Object.entries(s.items).map(([name, n]) => ['i:' + name, n])
 ]);
 // Back to the page's own shape; app.parse drops anything malformed.
 const build = (f, view) => {
@@ -25,7 +27,7 @@ const build = (f, view) => {
   return app.parse(JSON.stringify({
     done: Object.fromEntries(of('d').map(([id, v]) => [id, {p: v[0], n: v[1]}])),
     custom: of('c').map(([id, v]) => ({id, name: v[0], list: v[1], max: v[2]})), // ids start with the time they were made, so this is their order
-    hidden: ids('h'), removed: ids('r'), owned: ids('o'), hideDone: view.hideDone, tab: view.tab
+    hidden: ids('h'), removed: ids('r'), owned: ids('o'), items: Object.fromEntries(of('i')), hideDone: view.hideDone, tab: view.tab
   }));
 };
 const usual = () => flat(app.blank()); // some tasks start hidden
@@ -62,7 +64,7 @@ const show = (s, keep) => { // puts a list on the page and on the device
 const wipe = more => {
   stop(); put({uid: '', m: {}, ...more}); owner = '';
   try { localStorage.removeItem(KEY); } catch {} last = null;
-  app.set(app.blank()); document.getElementById('form').reset();
+  app.set(app.blank()); document.getElementById('form')?.reset();
 };
 window.sync = {
   // Before an edit: picks up what another tab wrote. False if the list now belongs to someone else, so the edit must not go in.
@@ -192,8 +194,6 @@ setInterval(() => { if (ses && load().dirty && !ses.busy && !document.hidden && 
 // ---------- Button and panel ----------
 
 document.head.insertAdjacentHTML('beforeend', `<style>
-#space{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}#space h1{padding-top:11px}
-#acct{pointer-events:auto;flex:none;display:flex;align-items:center;gap:9px;min-height:46px;padding:0 14px;background:#1f0a4fd9}
 #acct i{width:10px;height:10px;transform:rotate(45deg);border:2px solid var(--mute)}#acct.on i{background:var(--gold);border-color:var(--gold)}#acct.wait i{background:none;border-color:var(--gold)}#acct.bad i{background:var(--red);border-color:var(--red)}
 #panel{width:min(440px,calc(100vw - 24px));max-height:calc(100dvh - 24px);padding:0;overflow-y:auto;color:var(--ink);background:var(--deep);border:1px solid var(--lilac)}
 #panel::backdrop{background:#04100fcc}
@@ -203,7 +203,6 @@ document.head.insertAdjacentHTML('beforeend', `<style>
 #panel .chk{display:flex;gap:12px;align-items:center;min-height:44px;cursor:pointer}#panel .chk input{flex:none;width:24px;height:24px;accent-color:var(--lilac)}
 #panel .row{display:flex;flex-wrap:wrap;gap:8px}#panel .row .btn{flex:1 1 150px}#panel .btn:disabled{opacity:.55;cursor:default}#panel .bad{border-color:var(--red);color:#ffb3ac;background:#3a0f2e}
 #panel .who{font-size:18px;font-weight:500}
-@media(max-width:380px){#acct{padding:0 10px}}
 </style>`);
 document.getElementById('space').insertAdjacentHTML('beforeend', '<button class="btn" id="acct" aria-haspopup="dialog"><i aria-hidden="true"></i><span></span></button>');
 document.body.insertAdjacentHTML('beforeend', '<dialog id="panel" aria-labelledby="panel-h"><header><h2 id="panel-h" tabindex="-1"></h2><button class="btn" type="button" aria-label="Close">×</button></header><form></form></dialog>');
@@ -222,7 +221,7 @@ const lost = () => { const x = load(); return x.uid && !!auth && !first && !auth
 const ui = () => {
   const x = load(), away = lost(), [cls, text] = x.uid ? away ? ['bad', 'Signed out. Sign in again.'] : status() : ['', ''];
   btn.className = 'btn ' + cls; btn.lastChild.textContent = x.uid ? 'Account' : 'Sign in'; btn.setAttribute('aria-label', x.uid ? `Account. ${text}` : 'Sign in');
-  stored.textContent = x.uid ? 'Your email address, ticks, own tasks, hidden and removed tasks and owned items are saved in your account at Google Firebase, with a copy in this browser. Signing out removes the copy. You can delete the account and its data under Account.'
+  stored.textContent = x.uid ? 'Your email address, ticks, own tasks, hidden and removed tasks, owned items and mastery marks are saved in your account at Google Firebase, with a copy in this browser. Signing out removes the copy. You can delete the account and its data under Account.'
     : 'Ticks and changes are saved in this browser only. Sign in to keep them in an account and see them on your other devices.';
   if (!box.open || working) return;
   const inside = !!x.uid && !away;
