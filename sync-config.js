@@ -5,5 +5,5 @@ window.SYNC_CONFIG = {
   authDomain: 'warframehub-9b22d.firebaseapp.com',
   projectId: 'warframehub-9b22d',
   appId: '1:45158994437:web:628fcb5e545b3076b5026c',
-  google: false // Google sign-in: needs this site under Authentication > Settings > Authorized domains
+  google: true // also offer Google sign-in; this site must stay under Authentication > Settings > Authorized domains
 };
