@@ -5,9 +5,9 @@ A checklist of Warframe's daily and weekly tasks, with reset countdowns, live vo
 ## Files
 
 - `index.html`: the page, the task list and the reset clocks
-- `live.js`: void fissures, Sortie and Archon Hunt from the [Warframe community feed](https://github.com/WFCD/warframe-status)
+- `live.js`: void fissures, Sortie, Archon Hunt, Circuit choices and Teshin's offer from the [Warframe community feed](https://github.com/WFCD/warframe-status)
 - `map.js`: the 3D star map, drawn with three.js
-- `img/`: task art
+- `img/`: task art, with the Circuit's Warframes and weapons in `img/pick/`
 
 There is no build step. To run it locally, serve the folder with any static server, such as `npx http-server`.
 

@@ -1,10 +1,12 @@
 // Live game data from the Warframe community feed (https://github.com/WFCD/warframe-status):
-// void fissures, and the missions of today's Sortie and this week's Archon Hunt.
-// Tells the page with a 'live' event, and shares window.live.notes {task id: text}.
+// void fissures, today's Sortie, and this week's Archon Hunt, Circuit choices and Teshin offer.
+// Tells the page with a 'live' event. The page then asks window.live for a task's:
+//   note(id)          text under its name
+//   art(id)           picture, as a file name in img/
+//   extra(id, owned)  HTML for the panel under it; owned lists the names marked as owned
 (() => {
 const API = 'https://api.warframestat.us/pc/', $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
-const live = window.live = {notes: {}};
 const TIERS = ['Lith', 'Meso', 'Neo', 'Axi', 'Requiem', 'Omnia'];
 // The feed does not name the Tau nodes yet.
 const TAU = {"TauNode102": ["Assassination", "Fornax"], "TauNode156": ["Basalt", "Perita"], "TauNode155": ["Coral", "Perita"], "TauNode153": ["Garnet", "Perita"], "TauNode112": ["Mayhem", "Fornax"], "TauNode151": ["Olivine", "Perita"], "TauNode152": ["Ooid", "Perita"], "TauNode120": ["Racket", "Fornax"], "TauNode154": ["Silica", "Perita"], "TauNode122": ["Spy", "Fornax"], "TauNode124": ["Survival", "Fornax"], "TauNode104": ["Void Cascade", "Fornax"]};
@@ -55,24 +57,84 @@ const loadFissures = async () => {
   const hide = !list && self !== top, tab = $('tab-fissures');
   draw(); if (tab.hidden !== hide) { tab.hidden = hide; announce(); }
 };
-// Today's missions, as the note on a task. An old answer is dropped once it has expired.
-const until = {};
-const loadHunt = async (path, id) => {
-  if (until[id] > Date.now()) return;
-  if (live.notes[id]) { delete live.notes[id]; announce(); }
-  try {
-    const s = await get(path), end = Date.parse(s.expiry), steps = (s.variants?.length ? s.variants : s.missions || []).map(m => words(m.missionType || m.type)).filter(Boolean);
-    if (end > Date.now() && s.boss && steps.length) { until[id] = end; live.notes[id] = `${s.boss}: ${steps.join(', ')}`; announce(); }
-  } catch {}
+
+// ---------- Sortie, Archon Hunt, Circuit, Teshin ----------
+
+const WEEK = 7 * 864e5, STORE = 'wf-live-now';
+const monday = () => Math.floor((Date.now() - 4 * 864e5) / WEEK) * WEEK + 4 * 864e5; // the last weekly reset; 1 Jan 1970 was a Thursday
+// Rotation orders from the wiki. The feed says which week it is now; these say what comes after.
+const ARCHONS = [['Boreal', 'Azure'], ['Amar', 'Crimson'], ['Nira', 'Amber']];
+const FRAMES = ['Excalibur,Trinity,Ember', 'Loki,Mag,Rhino', 'Ash,Frost,Nyx', 'Saryn,Vauban,Nova', 'Nekros,Valkyr,Oberon', 'Hydroid,Mirage,Limbo', 'Mesa,Chroma,Atlas', 'Ivara,Inaros,Titania', 'Nidus,Octavia,Harrow', 'Gara,Khora,Revenant', 'Garuda,Baruuk,Hildryn'].map(w => w.split(','));
+const INCARNONS = ['Braton,Lato,Skana,Paris,Kunai', 'Boar,Gammacor,Angstrum,Gorgon,Anku', 'Bo,Latron,Furis,Furax,Strun', 'Lex,Magistar,Boltor,Bronco,Ceramic Dagger', 'Torid,Dual Toxocyst,Dual Ichor,Miter,Atomos', 'Ack & Brunt,Soma,Vasto,Nami Solo,Burston', 'Zylok,Sibear,Dread,Despair,Hate', 'Dera,Sybaris,Cestra,Sicarus,Okina', 'Vectis,Stug,Ballistica,Destreza,Obex'].map(w => w.split(','));
+
+const missions = s => ({boss: s.boss, steps: (s.variants?.length ? s.variants : s.missions || []).map(m => words(m.missionType || m.type)).filter(Boolean)});
+const choices = category => d => ({names: d.choices.find(c => c.category === category).choices.map(String)});
+// task id: [feed path, reader, whether it holds for the whole week, check]
+const SOURCES = {
+  sortie: ['sortie', missions, false, d => d.boss && d.steps.length],
+  archon: ['archonHunt', missions, false, d => d.boss && d.steps.length],
+  circuit: ['duviriCycle', choices('normal'), true, d => d.names.length], // the feed's end time is that of the two-hour mood
+  'circuit-sp': ['duviriCycle', choices('hard'), true, d => d.names.length],
+  teshin: ['steelPath', s => ({item: s.currentReward.name, cost: s.currentReward.cost}), false, d => d.item && d.cost > 0]
 };
-const load = () => { loadFissures(); loadHunt('sortie', 'sortie'); loadHunt('archonHunt', 'archon'); };
+// Answers are kept on the device until they expire, so they survive a reload while the feed is down.
+let held = {};
+try { held = JSON.parse(localStorage.getItem(STORE)) || {}; } catch {}
+for (const id in held) { try { if (!SOURCES[id][3](held[id])) delete held[id]; } catch { delete held[id]; } }
+const now = id => held[id]?.end > Date.now() ? held[id] : null;
+const loadNow = async () => {
+  const due = Object.keys(SOURCES).filter(id => !now(id)), paths = [...new Set(due.map(id => SOURCES[id][0]))];
+  await Promise.all(paths.map(async path => {
+    let raw; try { raw = await get(path); } catch { return; }
+    const end = Date.parse(raw?.expiry); if (!(end > Date.now())) return; // left over from before the reset
+    for (const id of due) if (SOURCES[id][0] === path) try {
+      const [, read, weekly, ok] = SOURCES[id], d = read(raw);
+      if (ok(d)) held[id] = {...d, end: weekly ? monday() + WEEK : end};
+    } catch {}
+    try { localStorage.setItem(STORE, JSON.stringify(held)); } catch {}
+    announce();
+  }));
+};
+
+const slug = name => name.toLowerCase().replace(/[^a-z0-9]+/g, '-');
+const day = weeks => new Date(monday() + weeks * WEEK).toLocaleDateString([], {weekday: 'short', day: 'numeric', month: 'short'});
+const ahead = n => n === 1 ? 'Next week' : `In ${n} weeks`;
+const archon = () => { const d = now('archon'); return d ? ARCHONS.findIndex(([name]) => d.boss.includes(name)) : -1; };
+
+const shards = () => {
+  const at = archon(); if (at < 0) return '';
+  return `<div class="extra"><div class="picks">${[0, 1, 2].map(n => {
+    const [name, color] = ARCHONS[(at + n) % 3];
+    return `<div class="pick${n ? '' : ' now'}"><span class="art"><img src="img/shard-${name.toLowerCase()}.webp" alt="" data-art="shard:${name}"></span><span class="cap">${color}<small>${n ? ahead(n) : 'This week'}</small></span></div>`;
+  }).join('')}</div><p>Each hunt gives one shard, with a 20% chance that it is Tauforged. The chance goes up by 20% for each hunt of that color without one.</p></div>`;
+};
+const circuit = (id, table, kind, owned) => {
+  const d = now(id); if (!d) return '';
+  const own = name => `data-own="${esc(name)}" aria-pressed="${owned.includes(name)}"`;
+  const at = table.findIndex(w => w.length === d.names.length && w.every(name => d.names.includes(name))), every = table.flat();
+  const later = at < 0 ? [] : table.slice(1).map((_, i) => table[(at + i + 1) % table.length]);
+  return `<div class="extra"><p>This week’s choices. Tap the ones you own.</p><div class="picks ${kind}">${d.names.map(name =>
+    `<button class="pick" ${own(name)}><span class="art">${every.includes(name) ? `<img src="img/pick/${slug(name)}.webp" alt="" data-art="pick:${esc(name)}">` : ''}</span><span class="cap">${esc(name)}</span>${owned.includes(name) ? '<span class="own" aria-hidden="true">Owned</span>' : ''}</button>`).join('')}</div>
+    ${later.length ? `<details id="weeks-${id}"><summary data-weeks="${id}">Coming weeks (${every.filter(name => owned.includes(name)).length} of ${every.length} owned)</summary>${later.map((w, i) =>
+      `<div class="week"><h4>${ahead(i + 1)}, ${day(i + 1)}</h4><div>${w.map(name => `<button ${own(name)}>${esc(name)}</button>`).join('')}</div></div>`).join('')}</details>` : ''}</div>`;
+};
+window.live = {
+  note(id) {
+    const d = now(id); if (!d) return '';
+    if (id === 'teshin') return `This week: ${d.item} for ${d.cost} Steel Essence. Also the Riven Cipher`;
+    return d.steps ? `${d.boss}: ${d.steps.join(', ')}` : '';
+  },
+  art: id => id === 'archon' && archon() >= 0 ? 'shard-' + ARCHONS[archon()][0].toLowerCase() : '',
+  extra: (id, owned) => id === 'archon' ? shards() : id === 'circuit' ? circuit(id, FRAMES, 'frames', owned) : id === 'circuit-sp' ? circuit(id, INCARNONS, 'weapons', owned) : ''
+};
+const load = () => { loadFissures(); loadNow(); };
 
 $('fissures').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
   if (b.dataset.kind) { kind = b.dataset.kind; try { localStorage.setItem(KEY, kind); } catch {} draw(); }
   else if (b.dataset.planet) { dispatchEvent(new CustomEvent('map-focus', {detail: b.dataset.planet})); if (innerWidth < 900) scrollTo({top: 0, behavior: 'smooth'}); }
 });
-let last = Date.now(); load();
+let last = Date.now(); announce(); load(); // first show what the device still holds
 setInterval(() => {
   if (document.hidden) return;
   if (Date.now() - last > 120000) { last = Date.now(); load(); }
