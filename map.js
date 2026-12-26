@@ -169,7 +169,7 @@ const P = [
   ['Sedna', 0, -14.6, .4, SEDNA, '#1c100a', '#4e301c', '#744828', {bump: .035}],
   ['Kuva Fortress', -16.6, .5, .42, NONE, '#000', '#000', '#000', {model: 'kuva', reach: 1.25}],
   ['Void', -19.4, .5, .3, NONE, '#000', '#000', '#000', {model: 'void', reach: 1.2}],
-  ['Zariman', -20.4, -6, .95, NONE, '#000', '#000', '#000', {model: 'zariman', reach: 1.3, heading: -.6}],
+  ['Zariman', -20.4, -6, .95, NONE, '#000', '#000', '#000', {model: 'zariman', reach: 1.3, heading: .42}],
   ['Dojo', -20, 8.2, .5, NONE, '#000', '#000', '#000', {model: 'dojo', reach: 1.75}]
 ];
 // Relays: planet, name, place next to it (as seen on the screen, in radii), and whether it lies in pieces.
@@ -419,165 +419,175 @@ const MODELS = {
       ...scatter(9, i => { const a = i * 2.4; return [stone(.05 + rnd() * .07, Math.cos(a) * 1.18, bell() * .8, Math.sin(a) * 1.18), '#5a5464']; })
     ]), hullMaterial('#9fd0ff', .03, 9)));
   },
-  // The ship is a crescent, tall as a moon: a ribbed dome on the outside (-x) and a hollow, engraved face on the inside (+x).
-  // A tear in space cuts it at z = CUT. The near part is whole, and the far part is only a ghost in the Void.
+  // The ship seen from the side is a crescent: two ivory arms with beaks (+x is its open side), a ring engine behind the waist (-x),
+  // a long forked prong on either side, and decks in a cage between the arms. A tear in space cuts it at x = CUT:
+  // what lies beyond, the beaks and the ends of the prongs, is only a ghost in the Void.
   zariman: g => {
-    const CUT = -.3, V3 = (x, y, z) => new T.Vector3(x, y, z);
-    // A point of the hull: v runs from the middle of the dome (0) over the rim (.5) to the middle of the face (1), a runs round it.
-    const hullAt = (v, a, out = 0) => {
-      const face = v > .5, r = Math.sin(Math.min(v, 1 - v) * Math.PI) ** .8, h = Math.sin(a) * r, d = Math.cos(a) * r;
-      const waist = Math.exp(-((h / .17) ** 2)) * (face ? .13 : .2), lobe = .1 * Math.exp(-(((Math.abs(h) - .55) / .3) ** 2)), k = 1 + lobe - waist * (.4 + .6 * r) + out;
-      // The rim is a thick, rounded lip, and the face is sunk behind it.
-      const lip = Math.sin(Math.PI * Math.min(1, Math.max(0, (r - .8) / .2))) * .085;
-      const x = face ? -.27 * (1 - r * r) + lip : -.68 * Math.max(0, 1 - r ** 2.9) ** .5 * k;
-      return V3(x + .2 * h * h, h * 1.17 * (1 + out), d * .84 * k);
+    const CUT = .66, V3 = (x, y, z) => new T.Vector3(x, y, z), curve = points => new T.CatmullRomCurve3(points.map(q => V3(...q)), false, 'centripetal');
+    // A surface over a grid of points: at(i, j) for i = 0..rows and j = 0..cols, closed when the last column repeats the first.
+    const sheet = (rows, cols, at, closed = true) => {
+      const spot = [], uv = [], face = [], w = cols + 1;
+      for (let i = 0; i <= rows; i++) for (let j = 0; j <= cols; j++) { const q = at(i / rows, j / cols); spot.push(q.x, q.y, q.z); uv.push(i / rows, j / cols); if (i && j) { const b = i * w + j, a = b - w; face.push(a - 1, a, b - 1, a, b, b - 1); } }
+      const s = new T.BufferGeometry(); s.setAttribute('position', new T.Float32BufferAttribute(spot, 3)); s.setAttribute('uv', new T.Float32BufferAttribute(uv, 2)); s.setIndex(face); s.computeVertexNormals();
+      if (closed) for (let i = 0, n = s.attributes.normal; i <= rows; i++) { const a = i * w, b = a + cols, m = V3().fromBufferAttribute(n, a).add(V3().fromBufferAttribute(n, b)).normalize(); n.setXYZ(a, m.x, m.y, m.z); n.setXYZ(b, m.x, m.y, m.z); }
+      return s;
     };
-    const hull = new T.SphereGeometry(1, 96, 72), at = hull.attributes.position, uv = hull.attributes.uv;
-    for (let i = 0; i < at.count; i++) { const q = hullAt(1 - uv.getY(i), uv.getX(i) * TAU); at.setXYZ(i, q.x, q.y, q.z); }
-    hull.computeVertexNormals();
-    // The seam of the sphere has its corners twice: give both the same normal.
-    const nor = hull.attributes.normal, row = 97;
-    for (let j = 0; j <= 72; j++) { const a = j * row, b = a + 96, n = V3().fromBufferAttribute(nor, a).add(V3().fromBufferAttribute(nor, b)).normalize(); nor.setXYZ(a, n.x, n.y, n.z); nor.setXYZ(b, n.x, n.y, n.z); }
+    const mirror = shape => { // the same shape upside down
+      const m = shape.index ? shape.clone().toNonIndexed() : shape.clone();
+      for (const name of Object.keys(m.attributes)) { const a = m.attributes[name], n = a.itemSize; for (let i = 0; i < a.count; i += 3) for (let k = 0; k < n; k++) { const x = a.array[i * n + k]; a.array[i * n + k] = a.array[(i + 1) * n + k]; a.array[(i + 1) * n + k] = x; } }
+      return m.scale(1, -1, 1);
+    };
+    const power = (x, e) => Math.sign(x) * Math.abs(x) ** e;
 
-    // A flat rib along a path of [point, the way its broad side faces, width], thick at the middle and thin at its two edges.
-    const rib = (stops, thick, steps = 36) => {
-      const path = new T.CatmullRomCurve3(stops.map(q => V3(...q[0]))), faces = new T.CatmullRomCurve3(stops.map(q => V3(...q[1]).normalize())), wide = new T.CatmullRomCurve3(stops.map(q => V3(q[2], 0, 0)));
-      // Across the rib: a raised spine between two steps, then the underside.
-      const shape = [[-1, 0], [-.82, .55], [-.45, .6], [-.3, 1], [.3, 1], [.45, .6], [.82, .55], [1, 0], [.5, -.6], [-.5, -.6]], n = shape.length, spot = [], face = [];
-      for (let i = 0; i <= steps; i++) {
-        const s = i / steps, c = path.getPoint(s), t = path.getTangent(s), out = faces.getPoint(s), w = Math.max(.001, wide.getPoint(s).x);
-        out.addScaledVector(t, -out.dot(t)).normalize(); const across = V3().crossVectors(t, out);
-        for (const [x, y] of shape) { const q = c.clone().addScaledVector(across, x * w).addScaledVector(out, y * Math.min(thick, w)); spot.push(q.x, q.y, q.z); }
-        if (i) for (let j = 0; j < n; j++) { const k = (j + 1) % n, p = (i - 1) * n, o = i * n; face.push(p + j, p + k, o + j, p + k, o + k, o + j); }
-      }
-      const g3 = new T.BufferGeometry(); g3.setAttribute('position', new T.Float32BufferAttribute(spot, 3)); g3.setIndex(face);
-      const flat = g3.toNonIndexed(); flat.computeVertexNormals(); return flat;
-    };
-    // Bands of stone round the dome, above and below the waist. They sink into the hull at the rim.
-    const band = (y, thick, out) => rib(scatter(17, i => {
-      const u = -.93 + 1.86 * i / 16, h = y / 1.17, d = u * Math.sqrt(1 - h * h), v = Math.asin(Math.min(1, Math.hypot(h, d) ** 1.25)) / Math.PI, a = Math.atan2(h, d), end = 1 - Math.abs(u) ** 6;
-      const q = hullAt(v, a, out * end * .5 - .02), o = hullAt(v, a, .3).sub(hullAt(v, a));
-      return [q.toArray(), o.toArray(), thick * (.35 + .65 * end)];
-    }), .028, 40);
-    // The ring engine, on an arm at the waist. It is built facing +z and then turned outwards.
-    const engine = shape => shape.applyQuaternion(new T.Quaternion().setFromUnitVectors(V3(0, 0, 1), V3(-.06, .1, 1).normalize())).scale(1.3, 1.3, 1.3).translate(-.13, .2, .92);
-    const hoop = (r, thick, z) => engine(new T.TorusGeometry(r, thick, 8, 64).translate(0, 0, z));
-    const drum = (r1, r2, z1, z2) => engine(new T.CylinderGeometry(r1, r2, z1 - z2, 48, 1, true).rotateX(Math.PI / 2).translate(0, 0, (z1 + z2) / 2)); // from r1 at z1 back to r2 at z2
-    // The housing: fluted, narrow behind the rings, and wide where it grips the waist.
-    const housing = (() => {
-      const cuts = [[.03, .2, .2, 0, 0], [-.03, .235, .235, 0, 0], [-.05, .215, .215, 0, 0], [-.12, .205, .215, 0, 0], [-.2, .19, .235, -.02, -.02], [-.28, .195, .27, -.05, -.05], [-.36, .17, .3, -.1, -.08], [-.46, .14, .31, -.19, -.11]], n = 72, spot = [], face = [];
-      cuts.forEach(([z, rx, ry, cx, cy], i) => {
-        for (let j = 0; j < n; j++) { const a = j / n * TAU, k = 1 + (i > 2 ? .06 : 0) * Math.max(-.5, Math.cos(a * 9)); spot.push(cx + Math.cos(a) * rx * k, cy + Math.sin(a) * ry * k, z); if (i) { const m = (j + 1) % n, p = (i - 1) * n, o = i * n; face.push(p + j, o + j, p + m, p + m, o + j, o + m); } }
-      });
-      const g3 = new T.BufferGeometry(); g3.setAttribute('position', new T.Float32BufferAttribute(spot, 3)); g3.setIndex(face); g3.computeVertexNormals(); return engine(g3);
-    })();
-    const metal = '#39474a', pale = '#6f8584', dark = '#141b1e', black = '#06090a';
-    // One spar leaves the housing at the angle b, runs over the rim and across the face, and ends in the tear.
-    const spar = (b, wide, lift = 0) => { const c = Math.cos(b), s = Math.sin(b), r = .305 + lift; return rib([
-      [[-.13 + r * c, .21 + r * s, .92], [c, s, 0], wide * .55], [[-.13 + (r + .02) * c, .18 + (r + .14) * s, .74], [c, s, .1], wide], [[-.06 + .13 * c + lift, .13 + .62 * s, .5], [1, s * .35, .25], wide * 1.1],
-      [[-.04 + .05 * c + lift, .05 + .44 * s, .1], [1, s * .25, .1], wide * .85], [[.07 + lift, .01 + .19 * s, -.18], [1, 0, 0], wide * .5], [[.22 + lift, -.02 + .03 * s, -.44], [1, 0, 0], wide * .28]
-    ], .03); };
-    const parts = [
-      [band(.19, .06, .1), '#4b5a5a'], [band(.33, .035, .08), '#5d6e6c'], [band(-.19, .06, .1), '#4b5a5a'], [band(-.33, .035, .08), '#5d6e6c'],
-      [housing, metal],
-      // Inside the barrel: steps that go down to a closed end, with a hub and vanes.
-      [drum(.2, .17, .03, -.06), dark], [drum(.165, .13, -.06, -.17), dark], [drum(.125, .1, -.17, -.24), black], [engine(new T.CircleGeometry(.103, 40).translate(0, 0, -.245)), black],
-      [engine(new T.RingGeometry(.16, .172, 48).translate(0, 0, -.06)), metal], [engine(new T.RingGeometry(.122, .132, 48).translate(0, 0, -.17)), metal],
-      [hoop(.166, .007, -.055), pale], [hoop(.128, .006, -.165), metal], [engine(new T.ConeGeometry(.04, .09, 16).rotateX(Math.PI / 2).translate(0, 0, -.2)), metal],
-      ...scatter(10, i => [engine(new T.BoxGeometry(.008, .075, .05).translate(0, .078, -.215).rotateZ(i * TAU / 10)), '#1f292b']),
-      // The hoops, from the back to the front, and the ties that hold them.
-      [hoop(.25, .02, -.05), metal], [hoop(.285, .013, -.005), pale], [hoop(.262, .024, .045), metal], [hoop(.205, .012, .035), pale], [hoop(.29, .011, .085), metal], [hoop(.25, .013, .125), pale], [hoop(.212, .009, .1), metal], [hoop(.268, .017, .175), pale], [hoop(.236, .008, .19), metal],
-      ...scatter(12, i => [engine(new T.BoxGeometry(.022, .05, .22).translate(0, .258, .06).rotateZ((i + .5) * TAU / 12)), i % 3 ? metal : '#56686a']),
-      ...scatter(24, i => [engine(new T.BoxGeometry(.012, .05, .016).translate(0, .23, .1).rotateZ(i * TAU / 24)), '#26302f']),
-      // Thin masts with knots, out to both sides.
-      ...scatter(10, i => { const side = i < 5 ? 1 : -1, j = i % 5, a = (j - 2) * .3, long = .3 + .08 * (j % 2), z = .02 + .035 * (j % 3); return [engine(join([[new T.CylinderGeometry(.0035, .007, long, 5).translate(0, .28 + long / 2, z), '#fff'], ...scatter(5, k => [new T.OctahedronGeometry(.016 - k * .002).scale(1, 1.5, 1).translate(0, .33 + k * (long - .06) / 4, z), '#fff'])]).rotateZ(a - side * Math.PI / 2)), '#26302f']; }),
-      // Spars reach from the housing over the rim and meet in the tear: broad ones below, narrow ones laid over the gaps.
-      ...scatter(5, i => [spar((i - 2) * .56, .06 - Math.abs(i - 2) * .004), i % 2 ? '#4c5d5e' : '#3f4e50']), ...scatter(2, i => [spar((i - .5) * 1.68, .026, .03), pale])
+    // The upper arm, from the waist to the tip of the beak: outer edge, inner edge, half its thickness.
+    const ARM = [
+      [-.8, .185, -.12, .07, .24], [-.73, .33, -.145, .2, .262], [-.57, .54, -.12, .36, .255], [-.37, .74, -.03, .52, .235], [-.14, .915, .12, .655, .2], [.08, 1.03, .29, .745, .165],
+      [.24, 1.11, .45, .8, .14], [.4, 1.165, .515, .925, .128], [.57, 1.135, .6, .995, .1], [.82, 1.06, .83, .975, .06], [1.12, .945, 1.12, .935, .004]
     ];
-    const fittings = join(parts);
-    const uniforms = {time}, VERTEX = 'varying vec3 local,n0,nW,world,tint;varying vec2 at;void main(){local=position;n0=normal;at=uv;nW=mat3(modelMatrix)*normal;tint=TINT;vec4 w=modelMatrix*vec4(position,1.);world=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}';
-    const paintShip = (geometry, engraved) => new T.Mesh(geometry, new T.ShaderMaterial({
+    const outer = curve(ARM.map(a => [a[0], a[1], 0])), inner = curve(ARM.map(a => [a[2], a[3], 0])), thick = curve(ARM.map((a, i) => [i, a[4], 0]));
+    const armAt = (s, a, out = 0) => {
+      const o = outer.getPoint(s), n = inner.getPoint(s), c = Math.cos(a * TAU), d = Math.sin(a * TAU), e = c > 0 ? .9 : .5;
+      const mid = o.clone().add(n).multiplyScalar(.5), half = o.clone().sub(n).multiplyScalar(.5);
+      return mid.addScaledVector(half, power(c, e) * (1 + out / half.length())).add(V3(0, 0, power(d, c > 0 ? .8 : .62) * (thick.getPoint(s).y + out)));
+    };
+    const arm = sheet(84, 40, (s, a) => armAt(s, a)).toNonIndexed(), arms = new T.BufferGeometry(), under = mirror(arm);
+    for (const name of ['position', 'normal', 'uv']) arms.setAttribute(name, new T.Float32BufferAttribute([...arm.attributes[name].array, ...under.attributes[name].array], arm.attributes[name].itemSize));
+
+    const ivory = '#cfc8bb', grey = '#77706a', gold = '#94712c', bright = '#b8924a', bronze = '#5f431c', iron = '#2a2628', black = '#0c0b0e', deck = '#8c7263', teal = '#35e6e0';
+    const tube = (points, r, steps = 24, sides = 5) => new T.TubeGeometry(curve(points), steps, r, sides);
+    // A bar with an oval section that changes along the way: points are [x, y, z, half height, half width].
+    const bar = (stops, steps = 40, sides = 10) => { const way = curve(stops), size = curve(stops.map(q => [q[3], q[4], 0])); return sheet(steps, sides, (s, a) => { const c = way.getPoint(s), k = size.getPoint(s); return c.add(V3(0, power(Math.cos(a * TAU), .6) * Math.max(.001, k.x), power(Math.sin(a * TAU), .6) * Math.max(.001, k.y))); }); };
+    const disc = (r, h, x, y, z, side) => new T.CylinderGeometry(r, r * 1.08, h, 28).rotateX(side * Math.PI / 2).translate(x, y, z);
+    const around = (r, thickness, x, y, z) => new T.TorusGeometry(r, thickness, 6, 32).translate(x, y, z);
+
+    const upper = [ // what comes in pairs, above and below the waist
+      // The mouth of the arm over the engine: a gold lip and a dark hollow.
+      [new T.TubeGeometry(new T.CatmullRomCurve3(scatter(24, i => armAt(.004, i / 24, .004)), true), 60, .017, 6, true), bright],
+      [sheet(3, 24, (s, a) => armAt(.03 * Math.min(1, s * 2), a, -.02 - .5 * s * s).lerp(V3(-.42, .22, 0), s ** 2)), iron],
+      // The gold jaw below the joint.
+      ...[1, -1].map(k => [bar([[-.01, .4, .13 * k, .004, .01], [.1, .555, .165 * k, .03, .022], [.26, .655, .165 * k, .036, .028], [.42, .69, .12 * k, .022, .028], [.47, .7, .03 * k, .016, .02]], 26, 8), bronze]),
+      ...[1, -1].map(k => [tube([[0, .405, .15 * k], [.1, .59, .188 * k], [.26, .69, .188 * k], [.43, .712, .135 * k], [.49, .715, 0]], .0085), bright]),
+      [bar([[.2, .62, 0, .03, .1], [.34, .67, 0, .04, .12], [.46, .7, 0, .02, .09]], 10, 12), iron],
+      // Joints with lights on both sides.
+      ...[1, -1].flatMap(k => [[disc(.08, .03, .315, .755, .178 * k, k), black], [around(.078, .009, .315, .755, .192 * k), gold], [around(.053, .0075, .315, .755, .195 * k), teal, 1], [disc(.022, .02, .315, .755, .19 * k, k), bronze],
+        [disc(.045, .024, .545, .985, .104 * k, k), black], [around(.043, .007, .545, .985, .116 * k), bronze], [around(.021, .005, .545, .985, .118 * k), teal, 1]]),
+      // The dark lower half of the beak.
+      [bar([[.52, .925, 0, .035, .07], [.66, .945, 0, .024, .052], [.86, .945, 0, .012, .03], [1.02, .945, 0, .003, .008]], 18, 8), iron],
+      // Struts from the ring to the arm.
+      [bar([[-.76, .19, 0, .012, .035], [-.775, .23, 0, .03, .02], [-.72, .27, 0, .02, .03]], 8, 8), gold]
+    ];
+    // The decks: stacked plates in the hollow of the crescent, on a column.
+    const hollow = y => { const t = Math.min(1, Math.abs(y) / .68); return -.13 + .3 * t ** 1.7; }; // where the arms begin at this height
+    const decks = scatter(17, i => i).flatMap(i => { const y = -.6 + i * .075, x0 = hollow(y) + .02, x1 = .3 - .06 * (i % 3), r = Math.max(.05, (x1 - x0) / 2), wide = .115 + .014 * (i % 3), plate = (top, low, h, dy) => new T.CylinderGeometry(top, low, h, 22).scale(r, 1, wide).translate((x0 + x1) / 2, y + dy, 0);
+      return [[plate(1, .82, .018 + .009 * (i % 2), 0), i % 3 ? deck : '#a68a78'], [plate(.8, .8, .006, -.017), '#d8a860', .75]]; }); // each with lit windows below its edge
+    const front = y => .385 - .1 * (y / .66) ** 4;
+    const cage = [
+      ...[1, -1].flatMap(k => [[tube(scatter(9, i => { const y = -.66 + i * .165; return [front(y), y, .075 * k]; }), .0075), iron], [tube(scatter(9, i => { const y = -.64 + i * .16; return [front(y) - .13, y, .15 * k]; }), .0075), iron],
+        [tube([[-.1, .3, .16 * k], [.02, .46, .165 * k], [.2, .53, .14 * k], [front(.55), .55, .075 * k]], .007), iron], [tube([[-.1, -.3, .16 * k], [.02, -.46, .165 * k], [.2, -.53, .14 * k], [front(.55), -.55, .075 * k]], .007), iron]]),
+      ...[-.5, -.33, -.3, -.12, .12, .3, .33, .5].map(y => [tube([[hollow(y) - .02, y, .15], [.14, y, .172], [.27, y + .012, .15], [front(y) + .008, y + .012, .075], [front(y) + .014, y + .012, 0], [front(y) + .008, y + .012, -.075], [.27, y + .012, -.15], [.14, y, -.172], [hollow(y) - .02, y, -.15]], .0085, 36), iron]),
+      [new T.CylinderGeometry(.045, .045, 1.24, 12).translate(.1, 0, 0), '#3a302e']
+    ];
+    // The prongs: two rails each, wide at the medallion, with a hooked end.
+    const prongs = [1, -1].flatMap(k => {
+      const rail = u => [[-.7, .036 * u, .245 * k, .018, .02], [-.5, .046 * u, .285 * k, .024, .026], [-.3, .07 * u, .31 * k, .046, .032], [-.12, .08 * u, .322 * k, .054, .034], [.08, .058 * u, .318 * k, .04, .03], [.3, .034 * u, .31 * k, .024, .026], [.78, .03 * u, .3 * k, .021, .022], [.85, .03 * u + .022, .298 * k, .018, .02], [1, .03 * u + .026, .295 * k, .015, .018]];
+      const edge = u => rail(u).map(q => [q[0], q[1] + u * (q[3] + .002), q[2] + .01 * k]);
+      return [
+        [bar(rail(1), 60), grey], [bar(rail(-1), 60), grey], [tube(edge(1), .0095, 60), bright], [tube(edge(-1), .0095, 60), gold],
+        [bar([[.83, .054, .299 * k, .02, .022], [1.005, .058, .295 * k, .017, .02]], 6, 8), gold], [bar([[.83, -.006, .299 * k, .02, .022], [1.005, -.002, .295 * k, .017, .02]], 6, 8), gold],
+        [bar([[-.66, 0, .25 * k, .02, .01], [-.2, 0, .312 * k, .05, .014], [.1, 0, .312 * k, .03, .014], [.8, .01, .296 * k, .014, .01]], 30, 8), black],
+        [disc(.078, .03, -.13, 0, .345 * k, k), black], [around(.074, .009, -.13, 0, .358 * k), bronze], [around(.045, .006, -.13, 0, .364 * k), gold], [new T.IcosahedronGeometry(.027, 1).translate(-.13, 0, .37 * k), teal, 1],
+        ...scatter(4, i => { const a = i * TAU / 4 + .5; return [new T.ConeGeometry(.02, .075, 5).scale(1, 1, .6).translate(0, .078, 0).rotateZ(a).translate(-.13, 0, .372 * k), i % 2 ? teal : ivory, i % 2 ? .85 : 0]; }),
+        // Braces to the waist.
+        ...[1, -1].map(u => [bar([[-.44, .11 * u, .13 * k, .03, .03], [-.4, .09 * u, .24 * k, .026, .02], [-.28, .06 * u, .29 * k, .03, .012]], 10, 8), '#4a4444'])
+      ];
+    });
+    // The engine at the waist, open to -x.
+    const turned = shape => shape.rotateY(-Math.PI / 2); // from facing +z to facing -x
+    const hoop = (r, thickness, x) => turned(new T.TorusGeometry(r, thickness, 8, 56)).translate(x, 0, 0), drum = (r1, r2, x1, x2) => turned(new T.CylinderGeometry(r1, r2, x2 - x1, 40, 1, true).rotateX(Math.PI / 2)).translate((x1 + x2) / 2, 0, 0); // r1 at x1, the open end
+    const engine = [
+      [drum(.17, .175, -.72, -.5), '#4a4244'], [drum(.14, .1, -.71, -.4), black], [turned(new T.RingGeometry(.138, .172, 40)).translate(-.72, 0, 0), iron], [turned(new T.CircleGeometry(.11, 32)).translate(-.42, 0, 0), black],
+      [hoop(.085, .012, -.5), teal, 1], [hoop(.035, .008, -.46), teal, 1], [hoop(.178, .012, -.66), bronze], [hoop(.18, .01, -.58), iron],
+      [hoop(.197, .014, -.83), bright], [hoop(.197, .012, -.92), bright], [hoop(.178, .006, -.875), gold],
+      ...scatter(4, i => [bar([[-.68, 0, 0, .012, .02], [-.93, 0, 0, .008, .014]], 4, 6).translate(0, .192, 0).rotateX(i * TAU / 4 + .78), gold]),
+      ...scatter(20, i => [new T.BoxGeometry(.1, .012, .012).translate(-.6, .182, 0).rotateX(i * TAU / 20), iron]),
+      // The long masts that point backwards.
+      ...scatter(6, i => { const a = [.5, 1.57, 2.64, 3.64, 4.71, 5.78][i], long = i % 3 === 1 ? .36 : .46, y = Math.cos(a) * .225, z = Math.sin(a) * .225; return [join([[new T.CylinderGeometry(.003, .0065, long, 5).rotateZ(Math.PI / 2).translate(-.74 - long / 2, y, z), '#fff'], [new T.CylinderGeometry(.011, .011, .035, 6).rotateZ(Math.PI / 2).translate(-.8, y, z), '#fff'], [new T.CylinderGeometry(.008, .008, .03, 6).rotateZ(Math.PI / 2).translate(-.62 - long, y, z), '#fff']]), '#8a8078']; }),
+      // The dark core of the waist.
+      [new T.SphereGeometry(1, 28, 18).scale(.24, .2, .15).translate(-.15, 0, 0), iron], ...[1, -1].map(u => [new T.CylinderGeometry(.13, .13, .12, 20).translate(-.5, .2 * u, 0), '#3a3436'])
+    ];
+    const fittings = join([...upper, ...upper.map(([shape, ...rest]) => [mirror(shape), ...rest]), ...decks, ...cage, ...prongs, ...engine]);
+
+    const uniforms = {time}, cut = CUT.toFixed(2);
+    // Both parts: how near the tear is, and the ship's colours. The first runs ragged, so the edge looks burnt.
+    const EDGE = `float edgeOf(vec3 p,float t){return ${cut}-p.x+.06*p.y*p.y+.16*(fbm(vec3(p.yz*4.5,t*.12))-.5);}`;
+    const SKIN = `
+      varying vec2 at;
+      float line(float x,float w,float f){return smoothstep(w+f,max(0.,w-f),abs(fract(x+.5)-.5))*smoothstep(.55,.2,f);}
+      float band(float x,float w,float f){return smoothstep(w+f,max(0.,w-f),abs(x));}
+      // at.x runs along the arm. d is 0 on its back and 1 on its inner edge. k is how deep the plating is cut.
+      vec3 skin(out float k,out float gold){
+        float s=at.x,d=1.-abs(at.y*2.-1.),fs=fwidth(s),fd=fwidth(d);d=min(d,1.);
+        float seam=.34-.1*smoothstep(.1,0.,s)+.05*sin(s*7.),flank=smoothstep(seam-.004,seam+.004,d);
+        gold=max(band(d-seam,.016,fd),band(d-seam*.52+.1*smoothstep(.35,.6,s),.008,fd)*step(s,.7));
+        gold=max(gold,max(smoothstep(.05,.035,s),band(d-.8,.018,fd)*step(s,.68)));gold=max(gold,band(s-.63-.05*d,.008,fs)*step(d,.7));
+        vec2 big=vec2(s*17.,d*7.),small=vec2(s*80.,d*26.);
+        k=.45*max(line(s*6.,.008,fs*6.),max(line(big.x,.014,fs*17.)*step(.72,h(vec3(floor(big.x+.5),floor(big.y),1.)))*step(.13,d),band(d-.13-.05*s,.004,fd)));
+        float tiles=max(line(small.x,.07,fs*80.)*step(.4,h(vec3(floor(small.x+.5),floor(small.y),3.))),line(small.y,.07,fd*26.)*step(.4,h(vec3(floor(small.x),floor(small.y+.5),4.))));
+        k=max(k,tiles*flank*.34)*(1.-gold);
+        vec3 c=mix(vec3(.93,.9,.86),vec3(.47,.44,.42),flank);c*=.94+.12*h(vec3(floor(small.x*.5),floor(small.y*.5),6.))*flank;
+        c=mix(c,vec3(.2,.15,.11),smoothstep(.84,.9,d));return mix(c,vec3(.66,.49,.2),gold);
+      }`;
+    const paintShip = (geometry, plated) => new T.Mesh(geometry, new T.ShaderMaterial({
       uniforms, side: T.DoubleSide,
-      vertexShader: (engraved ? '' : 'attribute vec3 color;') + VERTEX.replace('TINT', engraved ? 'vec3(.19,.225,.25)' : 'color').replace('at=uv', engraved ? 'at=uv' : 'at=vec2(0.)'),
-      fragmentShader: NOISE + LIGHT + `
-        uniform float time;varying vec3 local,n0,nW,world,tint;varying vec2 at;
-        // A groove where x is whole, w wide on each side. f is how much x changes from one pixel to the next: fine lines fade instead of flickering.
-        float line(float x,float w,float f){return smoothstep(w+f,max(0.,w-f),abs(fract(x+.5)-.5))*smoothstep(.55,.2,f);}
-        // How deep the hull is cut at a point: rings, plates and a maze on the face, bands and script on the dome. tone is the shade of each plate.
-        float cut(vec3 p,out float tone){
-          float v=1.-at.y,a=at.x,fa=fwidth(a),k=0.;tone=.5;
-          if(v>.5){
-            float r=length(vec2(p.y/1.17,p.z/.84)),fr=fwidth(r),ring=r*4.5,id=floor(ring),steps=floor(4.+id*3.);
-            vec2 c=vec2(floor(a*steps),id);tone=h(vec3(c,1.));
-            k=line(ring,.055,fr*4.5)*step(.5,ring);
-            if(id>0.){
-              k=max(k,line(a*steps,.0026*steps/max(r,.2),fa*steps)*step(.3,h(vec3(floor(a*steps+.5),id,2.))));
-              // The maze: thin lines along each plate, joined by short cross cuts.
-              float lane=ring*5.,li=floor(lane),many=steps*3.,cut2=step(.42,h(vec3(floor(a*steps*2.),floor(lane+.5),7.)));
-              k=max(k,.6*line(lane,.09,fr*22.5)*cut2);
-              k=max(k,.6*line(a*many,.0018*many/max(r,.2),fa*many)*step(.7,h(vec3(floor(a*many+.5),li,5.))));
-            }
-          }else{
-            float rim=v*9.,fv=fwidth(v),id=floor(rim),steps=floor(2.+id*4.);
-            tone=.25+.5*mod(id,2.);k=line(rim,.05,fv*9.)*step(.5,rim);
-            if(id>0.){
-              vec2 c=vec2(floor(a*steps),id);
-              k=max(k,.8*line(a*steps,.0035*steps/max(v*2.,.3),fa*steps)*step(.6,h(vec3(floor(a*steps+.5),id,4.))));
-              // Script: short strokes in two rows on every second band.
-              float row=rim*6.,at2=a*steps*14.;
-              k=max(k,.5*line(at2,.16,fa*steps*14.)*step(.45,h(vec3(floor(at2+.5),floor(row),5.)))*step(.5,mod(id,2.))*smoothstep(.3,.36,fract(rim))*smoothstep(.7,.64,fract(rim)));
-            }
-          }
-          return k;
-        }
+      vertexShader: (plated ? '' : 'attribute vec3 color;attribute float own;') + `varying vec3 local,n0,nW,world,tint;varying vec2 at;varying float glow;void main(){local=position;n0=normal;nW=mat3(modelMatrix)*normal;${plated ? 'at=uv;tint=vec3(1.);glow=0.;' : 'at=vec2(0.);tint=color;glow=own;'}vec4 w=modelMatrix*vec4(position,1.);world=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}`,
+      fragmentShader: NOISE + LIGHT + EDGE + SKIN + `
+        uniform float time;varying vec3 local,n0,nW,world,tint;varying float glow;
         void main(){
-          float torn=fbm(vec3(local.xy*4.5,time*.12)),gap=local.z-(${CUT.toFixed(2)})-.2*(torn-.5);
-          float side=gl_FrontFacing?1.:-1.;vec3 N=normalize(nW)*side,n1=normalize(n0)*side,V=normalize(cameraPosition-world);
-          float k=0.,plate=.5;
-          ${engraved ? `k=cut(local,plate);
-          float rough=fbm(local*9.)*.6+fbm(local*31.)*.4;vec3 dx=dFdx(world),dy=dFdy(world);float deep=rough*.035+plate*.012-k*.02,bx=dFdx(deep),by=dFdy(deep),det=dot(dx,cross(dy,N));
-          vec3 bend=sign(det)*(bx*cross(dy,N)+by*cross(N,dx));N=normalize(abs(det)*N-bend*.8);
-          rough=clamp(rough*1.5-.3+(plate-.5)*.16,0.,1.);` : `float rough=fbm(local*16.);vec3 dx=dFdx(world),dy=dFdy(world);
-          // Sharp bends are worn pale; the metal between them is pitted.
-          float bend=length(fwidth(N))/max(1e-4,length(dx)+length(dy)),worn=smoothstep(9.,40.,bend)*smoothstep(.3,.6,rough+.12);
-          float pit=rough*.014,det=dot(dx,cross(dy,N));vec3 tip=sign(det)*(dFdx(pit)*cross(dy,N)+dFdy(pit)*cross(N,dx));N=normalize(abs(det)*N-tip);
-          k=.3*smoothstep(.55,.3,rough)-worn*.65;`}
-          float day=smoothstep(-.35,1.,dot(N,toSun(world))),edge=pow(max(0.,1.-abs(dot(N,V))),3.);
+          float gap=edgeOf(local,time),side=gl_FrontFacing?1.:-1.,k=0.,gold=0.;
+          vec3 N=normalize(nW)*side,n1=normalize(n0)*side,V=normalize(cameraPosition-world),c=tint;
+          float rough=fbm(local*11.)*.6+fbm(local*37.)*.4;
+          ${plated ? 'c=skin(k,gold);' : 'gold=smoothstep(.12,.3,tint.r-tint.b);'}
+          vec3 dx=dFdx(world),dy=dFdy(world);float deep=rough*.006-k*.007,bx=dFdx(deep),by=dFdy(deep),det=dot(dx,cross(dy,N));
+          vec3 bend=sign(det)*(bx*cross(dy,N)+by*cross(N,dx));N=normalize(abs(det)*N-bend);
+          vec3 L=toSun(world);float day=smoothstep(-.4,1.,dot(N,L)),fill=max(0.,dot(N,normalize(V+vec3(0.,.7,0.)))),edge=pow(max(0.,1.-abs(dot(N,V))),3.);
+          float shine=pow(max(0.,dot(N,normalize(V+vec3(0.,.9,.0)))),mix(14.,34.,gold))*mix(.12,.75,gold)+pow(max(0.,dot(N,normalize(L+V))),24.)*mix(.15,.6,gold);
+          vec3 col=c*(.72+.5*rough)*(vec3(.12,.14,.17)+vec3(.68,.66,.64)*fill*fill+vec3(.55,.48,.38)*day)*(1.-.6*k)+mix(vec3(.8,.85,.85),c*1.7,gold)*shine*(.4+.9*rough);
           // The tear lights what faces it.
-          vec3 to=vec3(.55,local.y*.75,${(CUT - .05).toFixed(2)})-local;float lit=max(0.,dot(n1,normalize(to))*.8+.2)/(1.+3.5*dot(to,to)),pulse=.88+.12*sin(time*1.3+local.y*3.);
-          vec3 col=tint*(.55+.9*rough)*(vec3(.3,.4,.42)+vec3(.95,.98,.92)*day)*(1.-.62*k);
-          col+=vec3(.2,.85,.82)*lit*${engraved ? '(.08+.5*rough)*max(0.,.35+.65*dot(n1,normalize(to)))*(1.-.8*k)' : '(.12+.62*rough)*(1.-.6*k)'}*pulse+vec3(.1,.5,.5)*edge*.55+vec3(.05,.5,.48)*k*lit*.35;
-          col+=vec3(.75,1.,.98)*exp(-gap*26.)+vec3(.05,.7,.68)*exp(-gap*8.)*.6;
+          vec3 to=vec3(${cut}+.12,local.y*.8,0.)-local;float lit=max(0.,dot(n1,normalize(to))*.75+.25)/(1.+5.*dot(to,to));
+          col+=(vec3(.12,.62,.6)*lit*(.3+c)+vec3(.05,.3,.31)*edge)*(.88+.12*sin(time*1.3+local.y*3.));
+          col=mix(col,tint*(1.1+.2*sin(time*2.)),glow);
+          col+=vec3(.75,1.,.98)*exp(-max(0.,gap)*34.)+vec3(.05,.7,.68)*exp(-max(0.,gap)*9.)*.5;
           if(gap<0.)discard; // last, because the lines above compare neighbouring pixels
           gl_FragColor=vec4(col,1.);
         }`
     }));
-    g.add(paintShip(hull, true), paintShip(fittings, false));
-    // The part beyond the tear: rims and faint veins, thinning out into the Void.
-    const ghost = new T.Mesh(hull, new T.ShaderMaterial({
+    const ship = [[arms, true], [fittings, false]];
+    for (const [shape, plated] of ship) g.add(paintShip(shape, plated));
+    // The part beyond the tear: pale, see-through and full of slow light.
+    for (const shape of [arms, join(prongs)]) { // nothing else reaches that far
+      const ghost = new T.Mesh(shape, new T.ShaderMaterial({
+        uniforms, transparent: true, depthWrite: false, blending: T.AdditiveBlending,
+        vertexShader: 'varying vec3 local,n3,v3;void main(){local=position;vec4 m=modelViewMatrix*vec4(position,1.);n3=normalMatrix*normal;v3=-m.xyz;gl_Position=projectionMatrix*m;}',
+        fragmentShader: NOISE + EDGE + `uniform float time;varying vec3 local,n3,v3;void main(){
+          float past=-edgeOf(local,time);if(past<0.)discard;
+          vec3 n1=normalize(n3);float edge=pow(max(0.,1.-abs(dot(n1,normalize(v3)))),2.),z=fbm(local*5.+vec3(-time*.12,0.,0.));
+          gl_FragColor=vec4(vec3(.13,.62,.62)*(edge*1.1+.22+.4*max(0.,n1.y)+.4*z*z)*smoothstep(.95,.1,past)+vec3(.4,.8,.78)*exp(-past*24.)*.35,1.);}`
+      }));
+      ghost.renderOrder = 1; g.add(ghost);
+    }
+    // The tear itself: a standing column of light that boils at its edges, across the ship. Seen edge-on a sheet would be a hard line, so it fades then.
+    const tear = new T.Mesh(new T.PlaneGeometry(2, 3.6).rotateY(Math.PI / 2).translate(CUT, 0, 0), new T.ShaderMaterial({
       uniforms, side: T.DoubleSide, transparent: true, depthWrite: false, blending: T.AdditiveBlending,
-      vertexShader: 'varying vec3 local,n3,v3;void main(){local=position;vec4 m=modelViewMatrix*vec4(position,1.);n3=normalMatrix*normal;v3=-m.xyz;gl_Position=projectionMatrix*m;}',
-      fragmentShader: NOISE + `uniform float time;varying vec3 local,n3,v3;void main(){
-        float past=${CUT.toFixed(2)}-local.z;if(past<0.)discard;
-        float edge=pow(max(0.,1.-abs(dot(normalize(n3),normalize(v3)))),3.),z=fbm(local*3.6+vec3(0.,0.,time*.12)),vein=pow(1.-abs(2.*z-1.),18.);
-        gl_FragColor=vec4(vec3(.07,.44,.44)*(edge*.7+vein*.16+.03+.09*z)*smoothstep(.66,.05,past)+vec3(.3,.7,.68)*exp(-past*22.)*.3,1.);}`
-    }));
-    ghost.renderOrder = 1; g.add(ghost);
-    // The tear itself: a standing column of light that boils at its edges. It follows the cut edge of the hollow face,
-    // ends sharply on the ship's side and drifts off as smoke on the other. A sheet seen edge-on would be a hard line, so it fades then.
-    const tear = new T.Mesh(new T.PlaneGeometry(3, 3.7).translate(.35, 0, CUT), new T.ShaderMaterial({
-      uniforms, side: T.DoubleSide, transparent: true, depthWrite: false, blending: T.AdditiveBlending,
-      vertexShader: 'varying vec2 p;varying vec3 n3,v3;void main(){p=position.xy;vec4 m=modelViewMatrix*vec4(position,1.);n3=normalMatrix*normal;v3=-m.xyz;gl_Position=projectionMatrix*m;}',
+      vertexShader: 'varying vec2 p;varying vec3 n3,v3;void main(){p=position.zy;vec3 q=position;q.x+=.06*q.y*q.y;vec4 m=modelViewMatrix*vec4(q,1.);n3=normalMatrix*normal;v3=-m.xyz;gl_Position=projectionMatrix*m;}',
       fragmentShader: NOISE + `uniform float time;varying vec2 p;varying vec3 n3,v3;void main(){
-        float bend=fbm(vec3(p.y*1.7,time*.07,3.))-.5,x=p.x-.01-.23*p.y*p.y-.22*bend;
+        float bend=fbm(vec3(p.y*1.7,time*.07,3.))-.5,x=p.x-.3*bend;
         float smoke=fbm(vec3(p.x*3.4,p.y*2.3-time*.1,time*.08)),puff=fbm(vec3(p.x*7.+smoke*2.5,p.y*5.-time*.16,time*.13));
-        float swell=.6+.9*smoothstep(-.12,.16,bend)+.35*exp(-p.y*p.y*9.),d=x/swell+(puff-.5)*.26+(smoke-.5)*.24;
-        float core=exp(-pow(d/(d<0.?.12:.15),2.)),cloud=exp(-pow(d/(d<0.?.26:.46),2.))*smoothstep(.3,.72,smoke*.55+puff*.5);
+        float d=x/(.7+.8*smoothstep(-.12,.16,bend))+(puff-.5)*.3+(smoke-.5)*.28;
+        float core=exp(-pow(d/.15,2.)),cloud=exp(-pow(d/.4,2.))*smoothstep(.3,.72,smoke*.55+puff*.5);
         vec3 z=vec3(p*2.7,time*.07);float bolt=pow(1.-abs(2.*fbm(z+smoke*2.2)-1.),22.);
-        vec3 col=vec3(.72,.95,.95)*core*(.36+.95*smoothstep(.25,.7,puff))+vec3(.4,.76,.75)*cloud*.8+vec3(.3,.15,.07)*(core+cloud)*smoothstep(.48,.66,smoke)
-          +vec3(.02,.3,.3)*exp(-abs(d)*3.6)*smoke+vec3(.2,.8,.78)*bolt*exp(-d*d*2.2)*.7;
-        float ends=smoothstep(1.85,1.,abs(p.y)+.5*(smoke-.5)),sides=smoothstep(1.45,.8,abs(p.x-.35)),facing=smoothstep(.04,.45,abs(dot(normalize(n3),normalize(v3))));
-        gl_FragColor=vec4(col*ends*sides*smoothstep(1.84,1.6,abs(p.y))*facing,1.);}`
+        vec3 col=vec3(.62,.9,.9)*core*(.25+.95*smoothstep(.28,.7,puff))+vec3(.3,.66,.65)*cloud*.7+vec3(.3,.15,.07)*(core+cloud)*smoothstep(.48,.66,smoke)+vec3(.02,.3,.3)*exp(-abs(d)*3.6)*smoke+vec3(.2,.8,.78)*bolt*exp(-d*d*2.2)*.7;
+        float ends=smoothstep(1.8,1.,abs(p.y)+.5*(smoke-.5)),sides=smoothstep(.98,.5,abs(p.x)),facing=smoothstep(.04,.45,abs(dot(normalize(n3),normalize(v3))));
+        gl_FragColor=vec4(col*ends*sides*smoothstep(1.79,1.55,abs(p.y))*facing,1.);}`
     }));
     tear.renderOrder = 2; g.add(tear);
     // Threads of the Void all round, and the tear itself when it is seen from the side.
@@ -585,9 +595,9 @@ const MODELS = {
       vec3 z=vec3(p*2.4,time*.06);float w=fbm(z*1.2),v1=fbm(z*1.1+w*1.9),v2=fbm(z*2.6+w*2.6+5.),fade=smoothstep(1.,.25,length(p));
       float veil=smoothstep(.36,.66,w);
       col=(vec3(.14,.74,.7)*(pow(1.-abs(2.*v1-1.),30.)*.8+pow(1.-abs(2.*v2-1.),34.)*.45)*(.35+veil)+vec3(.01,.1,.105)*veil)*fade;
-      float side=smoothstep(.75,1.,abs(ax.z)),q=p.x-.125*ax.z+(v1-.5)*.11+(v2-.5)*.05;
-      col+=(vec3(.7,.95,.94)*exp(-pow(q/(.018+.05*v2),2.))*(.4+v2)+vec3(.05,.42,.42)*exp(-abs(q)*11.)*v1)*side*smoothstep(.86,.25,abs(p.y)+.3*(w-.5));`);
-    // They hang behind the middle of the ship, so that they do not veil its hollow face.
+      float side=smoothstep(.72,1.,length(ax.xy)),y=p.y*2.2,q=p.x-(${cut}+.06*y*y)*ax.x/2.4+(v1-.5)*.13+(v2-.5)*.06;
+      col+=(vec3(.7,.95,.94)*exp(-pow(q/(.018+.06*v2),2.))*(.4+v2)+vec3(.05,.42,.42)*exp(-abs(q)*11.)*v1)*side*smoothstep(.86,.25,abs(p.y)+.3*(w-.5));`);
+    // They hang behind the middle of the ship, so that they do not veil it.
     threads.material.vertexShader = threads.material.vertexShader.replace(/}$/, 'm.z-=.45*length(modelMatrix[0].xyz);vec4 far=projectionMatrix*m;gl_Position.z=far.z/far.w*gl_Position.w;}');
     g.add(threads);
   },
