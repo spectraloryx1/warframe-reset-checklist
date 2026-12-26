@@ -2,14 +2,14 @@
 {
 // Task fields: id, name, note, and options: r = reset clock (defaults to its list), max = times to tick, g = group, off = hidden at first.
 // Saved ticks use these ids, so never rename one.
+const F='Open world standing';
 const DAILY=[
 ['sortie','Sortie','Three missions',{r:'sortie'}],
 ['faction','Faction syndicate standing','Up to the daily cap'],
-['standing','Open world and other standing','Ostron, Solaris, Entrati, Holdfasts, Cavia, Hex, Fornax and the rest'],
 ['simaris','Simaris synthesis target',''],
 ['focus','Focus','Up to the daily cap'],
 ['incursions','Steel Path Incursions',''],
-['kim','Hex chats and gifts','Kinemantik Instant Messaging'],
+['kim','Messaging','Vosfor or Relic Pack'],
 ['firstwin','First win bonus','',{off:1}],
 ['circuit-bonus','Circuit stage 4 bonus','',{off:1}],
 ['kdrive','Ventkids K-Drive races','',{off:1,max:5}],
@@ -17,7 +17,22 @@ const DAILY=[
 ['grandmother','Grandmother’s shop','Mend the Family',{off:1}],
 ['ticker','Ticker’s Railjack crew','',{off:1}],
 ['marie','Marie and Lyon’s offerings','La Cathédrale',{off:1}],
-['conclave-day','Conclave daily challenges','',{off:1,r:'conclaveDay'}]
+['conclave-day','Conclave daily challenges','',{off:1,r:'conclaveDay'}],
+// Each has its own daily standing limit.
+['st-ostron','Ostron','Cetus',{g:F}],
+['st-quills','The Quills','Cetus',{g:F}],
+['st-solaris','Solaris United','Fortuna',{g:F}],
+['st-vox','Vox Solaris','Fortuna',{g:F}],
+['st-ventkids','Ventkids','Fortuna',{g:F}],
+['st-entrati','Entrati','Necralisk, Deimos',{g:F}],
+['st-necraloid','Necraloid','Necralisk, Deimos',{g:F}],
+['st-holdfasts','The Holdfasts','Chrysalith, Zariman',{g:F}],
+['st-cavia','Cavia','Sanctum Anatomica, Deimos',{g:F}],
+['st-hex','The Hex','Höllvania Central Mall',{g:F}],
+['st-fornax','Fornax Alliance','Fornax',{g:F}],
+['st-glaive','Cleaving Glaive','Perita',{g:F}],
+['st-simaris','Cephalon Simaris','Relays',{g:F,off:1}],
+['st-conclave','Conclave','Relays',{g:F,off:1}]
 ];
 const M='Missions and progress',V='Weekly shops';
 const WEEKLY=[
@@ -32,7 +47,7 @@ const WEEKLY=[
 ['narmer','Break Narmer','Kahl’s Garrison',{g:M}],
 ['ayatan','Ayatan Treasure Hunt','Maroo',{g:M}],
 ['clem','Help Clem','',{g:M}],
-['helminth','Helminth Invigorations','',{g:M}],
+['helminth','Check Helminth Invigorations','No segment? Son in the Necralisk sells the Helminth (Entrati rank 3) and Invigoration (rank 5) Segments',{g:M}],
 ['eximus','Oops! All Eximus!','Fables & Frontiers',{g:M,off:1}],
 ['conclave-week','Conclave weekly challenges','',{g:M,off:1,r:'conclaveWeek'}],
 ['baro','Baro Ki’Teer','Void Trader',{g:V,r:'baro'}],

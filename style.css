@@ -54,6 +54,7 @@ li{position:relative;flex:1 1 100%;display:flex;flex-direction:column;--card:#2a
 .pic img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .pop .pic{background:radial-gradient(circle,#a87bff 0,#4b2394 45%,#1d0a48 78%)}
 .pop .pic img{object-fit:contain;padding:5px}
+[data-key^=st-] .pic img{padding:13px;filter:drop-shadow(0 1px 5px #0d0325)}
 .txt{padding:10px 0;overflow-wrap:anywhere}
 .nm{font-weight:500;font-size:18px;line-height:1.2}
 .txt small{display:block;margin-top:3px;font-size:14px;line-height:1.3;color:#c3b1e6}
