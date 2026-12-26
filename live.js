@@ -1,7 +1,7 @@
 // Live game data. Void fissures, Void Storms and today's Sortie come from Tenno Tools (https://tenno.tools), which keeps up to the minute.
 // It does not have this week's Archon Hunt, Circuit choices, Teshin offer and 1999 Calendar: those come from the Warframe community feed
-// (https://github.com/WFCD/warframe-status), which can run an hour late or be down. Then week.json is used, a copy of its answers for one week,
-// and after that week the rotations below, which say who the Archon is and what the Circuit and Teshin have.
+// (https://github.com/WFCD/warframe-status), which can run an hour late or be down. Then the copy that .github/workflows/feed.yml
+// makes from Warframe's own data every hour is used, or week.json, which holds one week, and last the rotations below, which say who the Archon is and what the Circuit and Teshin have.
 // Tells the page with a 'live' event. The page then asks window.live for a task's:
 //   note(id)          text under its name
 //   art(id)           picture, as a file name in img/
@@ -100,13 +100,16 @@ let held = {};
 try { held = JSON.parse(localStorage.getItem(STORE)) || {}; } catch {}
 for (const id in held) { try { if (!SOURCES[id][3](held[id])) delete held[id]; } catch { delete held[id]; } }
 const fetched = id => held[id]?.end > Date.now() ? held[id] : null, now = id => fetched(id) || ROTATION[id]?.() || null;
-let copy; // week.json
+const COPIES = ['https://raw.githubusercontent.com/spectraloryx1/warframe-reset-checklist/data/now.json', 'week.json?v=1'];
+// The newer of the two copies of a part.
+const copy = async (part, all) => (await all).map(d => d?.[part]).filter(Boolean).sort((a, b) => Date.parse(b.activation) - Date.parse(a.activation))[0];
 const loadNow = async () => {
   const due = Object.keys(SOURCES).filter(id => !fetched(id)), paths = [...new Set(due.map(id => SOURCES[id][0]))];
+  let copies;
   await Promise.all(paths.map(async path => {
     let raw; try { raw = await get(path.startsWith(API) ? path + '?language=en' : path); if (path.startsWith(TENNO)) raw = sortie(raw); } catch {
       if (!path.startsWith(API)) return;
-      try { raw = (await (copy ||= get('week.json?v=1')))[path.slice(API.length)]; } catch { copy = null; return; }
+      raw = await copy(path.slice(API.length), copies ||= Promise.all(COPIES.map(url => get(url).catch(() => null))));
     }
     const end = Date.parse(raw?.expiry), since = Date.parse(raw?.activation);
     for (const id of due) if (SOURCES[id][0] === path) try {

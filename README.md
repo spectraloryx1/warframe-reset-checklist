@@ -10,7 +10,8 @@ A checklist of Warframe's daily and weekly tasks, with reset countdowns, live vo
 - `state.js`: what both pages share: the tasks, the saved state and the Circuit's rotations. `style.css` has the shared looks
 - `live.js`: void fissures and the Sortie from [Tenno Tools](https://tenno.tools), and Archon Hunt, Circuit choices and Teshin's offer from the [Warframe community feed](https://github.com/WFCD/warframe-status)
 - `week.json`: a copy of that feed's answers for one week, used while the feed is down
-- `calendar.js`: the 1999 Calendar panel: this week's to-dos, prizes and overrides, from the same feed
+- `feed/` and `.github/workflows/feed.yml`: an hourly job that reads Warframe's own data and writes the same parts to `now.json` on the branch `data`, also for when the feed is down
+- `calendar.js`: the 1999 Calendar panel: this week's to-dos and prizes, from the same feed
 - `baro.js`: Baro Ki'Teer's visits and stock, from the same feed. `baro-items.json` has the names and pictures of what he sells
 - `map.js`: the 3D star map, drawn with three.js
 - `sync.js`: sign-in and syncing between devices, with [Firebase](https://firebase.google.com)

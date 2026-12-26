@@ -1,0 +1,39 @@
+# Keeps now.json on the branch "data" up to date: see feed/update.mjs.
+name: Game data
+on:
+  schedule:
+    - cron: '17 * * * *'
+    - cron: '3,9 0 * * 1' # right after the weekly reset
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['feed/**', '.github/workflows/feed.yml']
+permissions: {}
+concurrency: feed
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+        working-directory: feed
+      - run: node update.mjs "$RUNNER_TEMP/now.json"
+        working-directory: feed
+      # One commit that is replaced each time, so the repository does not grow.
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          [ -s "$RUNNER_TEMP/now.json" ] || exit 0
+          mkdir "$RUNNER_TEMP/data" && cd "$RUNNER_TEMP/data" && cp ../now.json .
+          git init -q -b data && git add now.json
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -qm 'Game data'
+          git push -qf "https://x-access-token:$GH_TOKEN@github.com/$GITHUB_REPOSITORY.git" data

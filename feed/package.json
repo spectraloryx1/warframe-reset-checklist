@@ -1,0 +1,9 @@
+{
+  "name": "warframehub-feed",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "warframe-worldstate-parser": "5.5.18",
+    "reflect-metadata": "0.2.2"
+  }
+}
