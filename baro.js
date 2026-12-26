@@ -1,4 +1,5 @@
-// Baro Ki'Teer, the Void Trader: where he is, until when, and what he sells, from the same community feed as live.js.
+// Baro Ki'Teer, the Void Trader: where he is, until when, and what he sells, from the same community feed as live.js,
+// or from Tenno Tools (https://tenno.tools) while that feed is down.
 // He is a task only during a visit. index.html asks window.baro.period(time) for it:
 //   [arrival, departure] while he is here, [0, arrival] while he is away, undefined if the feed has not said.
 // The arrival is the feed's own, so a tick means the same visit on every device.
@@ -33,10 +34,20 @@ const get = async url => {
   const stop = new AbortController(), timer = setTimeout(() => stop.abort(), 15000);
   try { const r = await fetch(url, {signal: stop.signal}); if (!r.ok) throw Error(r.status); return await r.json(); } finally { clearTimeout(timer); }
 };
+// The answer of Tenno Tools in the shape of the other feed. It has names but not the game's own item paths, so those are put together from
+// baro-items.json: only the end of a path and the kind of item count here.
+const other = async () => {
+  const {voidtraders} = await get('https://api.tenno.tools/worldstate/pc/voidtraders'), t = voidtraders.data.find(t => t.end * 1000 > Date.now());
+  if (!names.BaroTreasureBox) names = await get('baro-items.json?v=1');
+  const ids = new Map(Object.entries(names).map(([id, [name]]) => [name.toLowerCase(), id])), kinds = {Weapon: '/Lotus/Weapons/', Mod: '/Lotus/Upgrades/Mods/', Cosmetic: '/Lotus/Upgrades/Skins/'};
+  const [, planet = '', relay = ''] = /^(?:(.*?)\/)?(.*)$/.exec(t.location || '');
+  return {activation: new Date(t.start * 1000).toISOString(), expiry: new Date(t.end * 1000).toISOString(), location: planet ? `${relay} (${planet})` : relay,
+    inventory: (t.items || []).map(i => { const id = ids.get(String(i.name).toLowerCase()) || String(i.name).replace(/[^a-z0-9]/gi, ''); return {uniqueName: (kinds[i.type] || '/Lotus/Types/') + (i.type === 'Mod' && !id.includes('/') ? 'Other/' : '') + id, item: i.name, ducats: i.ducats, credits: i.credits}; })};
+};
 const load = async () => {
   if (busy) return; busy = true; tried = Date.now();
   try {
-    const v = read(await get(API)), old = now();
+    const old = now(), v = await get(API).then(read).catch(() => null) || read(await other());
     if (v) {
       if (old?.from === v.from && !v.inventory.length) v.inventory = old.inventory;
       visit = v; try { localStorage.setItem(STORE, JSON.stringify(v)); } catch {}

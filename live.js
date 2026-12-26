@@ -1,6 +1,7 @@
 // Live game data. Void fissures, Void Storms and today's Sortie come from Tenno Tools (https://tenno.tools), which keeps up to the minute.
 // It does not have this week's Archon Hunt, Circuit choices, Teshin offer and 1999 Calendar: those come from the Warframe community feed
-// (https://github.com/WFCD/warframe-status), which can run an hour late.
+// (https://github.com/WFCD/warframe-status), which can run an hour late or be down. Then week.json is used, a copy of its answers for one week,
+// and after that week the rotations below, which say who the Archon is and what the Circuit and Teshin have.
 // Tells the page with a 'live' event. The page then asks window.live for a task's:
 //   note(id)          text under its name
 //   art(id)           picture, as a file name in img/
@@ -73,6 +74,14 @@ const monday = () => Math.floor((Date.now() - 4 * 864e5) / WEEK) * WEEK + 4 * 86
 const hub = window.hub, {FRAMES, INCARNONS, mark, shows} = hub;
 const ARCHONS = [['Boreal', 'Azure'], ['Amar', 'Crimson'], ['Nira', 'Amber']];
 
+const TESHIN = [['Umbra Forma Blueprint', 150], ['50,000 Kuva', 55], ['Kitgun Riven Mod', 75], ['3x Forma', 75], ['Zaw Riven Mod', 75], ['30,000 Endo', 150], ['Rifle Riven Mod', 75], ['Shotgun Riven Mod', 75]];
+// Where each rotation was in the week of 21 December 2026.
+const START = Date.UTC(2026, 11, 21), turn = (table, at) => table[(((at + Math.round((monday() - START) / WEEK)) % table.length) + table.length) % table.length];
+const ROTATION = {
+  archon: () => ({boss: 'Archon ' + turn(ARCHONS, 1)[0], steps: []}), circuit: () => ({names: turn(FRAMES, 3)}), 'circuit-sp': () => ({names: turn(INCARNONS, 7)}),
+  teshin: () => { const [item, cost] = turn(TESHIN, 6); return {item, cost}; }
+};
+
 const missions = s => ({boss: s.boss, steps: (s.variants?.length ? s.variants : s.missions || []).map(m => words(m.missionType || m.type)).filter(Boolean)});
 const choices = category => d => ({names: d.choices.find(c => c.category === category).choices.map(String)});
 // The Sortie from Tenno Tools, in the shape of the other feed.
@@ -90,11 +99,15 @@ const SOURCES = {
 let held = {};
 try { held = JSON.parse(localStorage.getItem(STORE)) || {}; } catch {}
 for (const id in held) { try { if (!SOURCES[id][3](held[id])) delete held[id]; } catch { delete held[id]; } }
-const now = id => held[id]?.end > Date.now() ? held[id] : null;
+const fetched = id => held[id]?.end > Date.now() ? held[id] : null, now = id => fetched(id) || ROTATION[id]?.() || null;
+let copy; // week.json
 const loadNow = async () => {
-  const due = Object.keys(SOURCES).filter(id => !now(id)), paths = [...new Set(due.map(id => SOURCES[id][0]))];
+  const due = Object.keys(SOURCES).filter(id => !fetched(id)), paths = [...new Set(due.map(id => SOURCES[id][0]))];
   await Promise.all(paths.map(async path => {
-    let raw; try { raw = await get(path.startsWith(API) ? path + '?language=en' : path); if (path.startsWith(TENNO)) raw = sortie(raw); } catch { return; }
+    let raw; try { raw = await get(path.startsWith(API) ? path + '?language=en' : path); if (path.startsWith(TENNO)) raw = sortie(raw); } catch {
+      if (!path.startsWith(API)) return;
+      try { raw = (await (copy ||= get('week.json?v=1')))[path.slice(API.length)]; } catch { copy = null; return; }
+    }
     const end = Date.parse(raw?.expiry), since = Date.parse(raw?.activation);
     for (const id of due) if (SOURCES[id][0] === path) try {
       const [, read, weekly, ok] = SOURCES[id];
@@ -136,16 +149,16 @@ const circuit = (id, table, kind, owned) => {
 };
 window.live = {
   note(id) {
-    const d = now(id); if (!d) return '';
+    const d = now(id); if (!d) return id === 'calendar' ? 'This week’s missions are not available right now' : '';
     if (id === 'teshin') return `This week: ${d.item} for ${d.cost} Steel Essence. Also the Riven Cipher`;
     if (id === 'calendar') return window.calendar.note(d, monday());
     if (d.names) return `This week: ${d.names.join(', ')}`;
-    return d.steps ? `${d.boss}: ${d.steps.join(', ')}` : '';
+    return d.steps ? [d.boss, d.steps.join(', ')].filter(Boolean).join(': ') : '';
   },
   // Whether a task that is worked out from its own panel is done; undefined for tasks that people tick.
   complete: id => id === 'calendar' && now(id) ? window.calendar.whole(now(id), monday()) : undefined,
   art: id => id === 'archon' && archon() >= 0 ? 'shard-' + ARCHONS[archon()][0].toLowerCase() : '',
-  extra: (id, owned) => id === 'archon' ? shards() : id === 'circuit' ? circuit(id, FRAMES, 'frames', owned) : id === 'circuit-sp' ? circuit(id, INCARNONS, 'weapons', owned) : id === 'calendar' ? window.calendar?.panel(now(id), monday()) || '' : ''
+  extra: (id, owned) => id === 'archon' ? shards() : id === 'circuit' ? circuit(id, FRAMES, 'frames', owned) : id === 'circuit-sp' ? circuit(id, INCARNONS, 'weapons', owned) : id === 'calendar' ? window.calendar?.panel(now(id), monday()) || '<div class="extra"><p>This week’s missions and rewards can’t be loaded because the game data feed isn’t answering. This page tries again every two minutes.</p></div>' : ''
 };
 const load = () => { loadFissures(); loadNow(); };
 

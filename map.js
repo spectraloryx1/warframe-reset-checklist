@@ -779,17 +779,30 @@ addEventListener('map-baro', e => { trader = e.detail; nameRelays(); dirty = tru
 addEventListener('map-size', size);
 
 // Drag to turn, tap a planet to fly to it, wheel to zoom.
-let grab = null;
-canvas.addEventListener('pointerdown', e => { grab = {x: e.clientX, y: e.clientY, far: 0}; try { canvas.setPointerCapture(e.pointerId); } catch {} });
+// A finger moves either the map or the page, never both: the first few pixels decide, and up or down belongs to the page.
+let grab = null, scrolled = 0;
+addEventListener('scroll', () => { scrolled = performance.now(); }, {passive: true});
+canvas.addEventListener('pointerdown', e => {
+  if (!e.isPrimary) { grab = null; return; }
+  grab = {x: e.clientX, y: e.clientY, far: 0, finger: e.pointerType === 'touch', turns: e.pointerType !== 'touch', late: performance.now() - scrolled < 250}; // late: this touch only stops the page
+  if (!grab.finger) try { canvas.setPointerCapture(e.pointerId); } catch {}
+});
 canvas.addEventListener('pointermove', e => {
-  if (!grab) return;
+  if (!grab || !e.isPrimary) return;
   const dx = e.clientX - grab.x, dy = e.clientY - grab.y;
+  if (!grab.turns) {
+    if (Math.hypot(dx, dy) < 10) return;
+    if (Math.abs(dx) < Math.abs(dy) * 1.5) { grab = null; return; }
+    grab.turns = true; grab.far = 99; grab.x = e.clientX; grab.y = e.clientY; return;
+  }
   grab.x = e.clientX; grab.y = e.clientY; grab.far += Math.abs(dx) + Math.abs(dy);
-  yaw -= dx * .006; if (!touch) pitch = Math.min(1.5, Math.max(.3, pitch + dy * .005));
+  yaw -= dx * .006; if (!grab.finger) pitch = Math.min(1.5, Math.max(.3, pitch + dy * .005));
   dirty = true;
 });
+// Once a finger turns the map, the page stays where it is.
+canvas.addEventListener('touchmove', e => { if (grab?.turns && e.cancelable) e.preventDefault(); }, {passive: false});
 canvas.addEventListener('pointerup', e => {
-  if (grab && grab.far < 8) {
+  if (grab && grab.far < 8 && !grab.late) {
     // Big planets can be tapped anywhere on their disc.
     const miss = p => Math.hypot(p.sx - e.clientX, p.sy - e.clientY) - Math.max(0, p.half - 20);
     const hit = planets.filter(p => p.inFront).sort((a, b) => miss(a) - miss(b))[0];
