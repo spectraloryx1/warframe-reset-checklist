@@ -2,6 +2,8 @@
 //   read(raw)          keeps what the panel needs: missions, prizes and overrides, each with its day
 //   ok(d)              whether that has the right shape
 //   panel(d, monday)   HTML; monday is the start of the week, which the ticks are saved under
+//   note(d, monday)    how far the week is, in a line
+//   whole(d, monday)   whether all of it is done, which is what finishes the task
 // index.html calls tap(done, monday, id, n) when a mission or a choice is tapped.
 // As in the game, a week is a chain: a mission, then the choices up to the next mission. Saved like tasks, so they sync and clear
 // themselves every week: done['cal-<i>'] a mission, done['cal-p<i>'] and done['cal-o<i>'] the choice on a prize or override day, n = 1, 2 or 3.
@@ -60,6 +62,8 @@ const tap = (done, monday, id, n) => {
   if (whole()) done.calendar = {p: monday, n: 1}; else if (was) delete done.calendar;
 };
 
+const whole = (d, monday) => { const done = window.app.get().done; return chain(d).every(s => [s, ...s.gives].every(x => done[x.id]?.p === monday)); };
+const note = (d, monday) => { const done = window.app.get().done, n = d.todo.filter((_, i) => done['cal-' + i]?.p === monday).length; return `${d.season ? `${d.season}: ` : ''}${n} of ${d.todo.length} missions done`; };
 const day = at => new Date(at).toLocaleDateString([], {day: 'numeric', month: 'short', timeZone: 'UTC'});
 const art = name => { const a = ART.find(([test]) => test.test(name)); return `<span class="art" data-letter="${esc(name[0])}">${a ? `<img src="img/cal/${a[1]}.webp" alt="">` : ''}</span>`; };
 const panel = (d, monday) => {
@@ -81,5 +85,5 @@ const panel = (d, monday) => {
       <button class="todo" data-cal="${s.id}" role="checkbox" aria-checked="${did}"><i aria-hidden="true"></i><span>${esc(s.what)}<small>${day(s.at)}${s.name ? `, ${esc(s.name)}` : ''}</small></span></button>
       ${s.gives.map(g => give(g, later)).join('')}</li>`; }).join('')}</ol>${d.overrides.length ? '<p>Hex Overrides work in Höllvania missions and last until the next Winter season.</p>' : ''}</div>`;
 };
-return {read, ok, panel, tap};
+return {read, ok, panel, note, whole, tap};
 })();

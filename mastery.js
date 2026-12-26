@@ -6,10 +6,8 @@
 (() => {
 const {KEY, INCARNONS, MASTERY, esc, blank, parse, code, isOwned, isMastered, mark, shows, patch, slug} = window.hub, $ = id => document.getElementById(id);
 const ITEMS = [...MASTERY.values()], GROUPS = [...new Set(ITEMS.map(i => i.group))];
-const GONE = ['Excalibur Prime', 'Lato Prime', 'Skana Prime']; // Founders only
 const VIEW = 'wf-mastery-view';
 const at = name => S.items[name] || 0;
-const counts = i => !GONE.includes(i.name) || isMastered(at(i.name));
 const FILTERS = [['all', 'All', () => true], ['get', 'To get', n => n === 1], ['level', 'To level', n => n === 2], ['won', 'Mastered', isMastered], ['none', 'Not checked', n => !n]];
 
 let S = blank(), undo = null, timer, group = '', filter = 'all', query = '', offer = null;
@@ -17,6 +15,10 @@ try { S = parse(localStorage.getItem(KEY)); localStorage.setItem(KEY + '-test', 
 try { const v = JSON.parse(localStorage.getItem(VIEW)); if (GROUPS.includes(v.group)) group = v.group; if (FILTERS.some(f => f[0] === v.filter)) filter = v.filter; } catch {}
 const save = () => { const raw = JSON.stringify(S); try { localStorage.setItem(KEY, raw); } catch { $('warn').hidden = false; } window.sync?.saved(raw); };
 const look = () => { try { localStorage.setItem(VIEW, JSON.stringify({group, filter})); } catch {} draw(); };
+
+// The Circuit panel links here with ?item=<name>.
+const asked = new URLSearchParams(location.search).get('item');
+if (MASTERY.has(asked)) { group = ''; filter = 'all'; query = $('q').value = asked; history.replaceState(null, '', location.pathname + location.hash); }
 
 // ---------- Where to get something right now, from what the checklist last loaded ----------
 
@@ -40,9 +42,9 @@ const num = n => n.toLocaleString();
 const meter = (won, level, all) => `<span class="meter" aria-hidden="true"><i style="width:${won / all * 100}%"></i><i style="width:${level / all * 100}%"></i></span>`;
 const tile = i => {
   const n = at(i.name), name = esc(i.name), top = i.points === 4000 || i.points === 8000;
-  const facts = [i.mr && `Needs MR ${i.mr}`, top && 'Ranks up to 40', GONE.includes(i.name) && 'Founders only'].filter(Boolean).join(', ');
+  const facts = [i.mr && `Needs MR ${i.mr}`, top && 'Ranks up to 40'].filter(Boolean).join(', ');
   const where = here.has(i.name) && n < 2 ? `<small class="now">${here.get(i.name)}</small>` : '';
-  return `<span class="art" data-letter="${name[0]}">${i.name === 'Plexus' ? '' : `<img src="img/m/${slug(i.name)}.webp" alt="" loading="lazy" decoding="async">`}</span><div class="in"><div>
+  return `<span class="art" data-letter="${name[0]}"><img src="img/m/${slug(i.name)}.webp" alt="" loading="lazy" decoding="async"></span><div class="in"><div>
     <a href="https://wiki.warframe.com/w/${encodeURIComponent(i.name.replace(/ /g, '_'))}" target="_blank" rel="noopener">${name}</a><small class="state ${shows(n)}">${mark(n) || 'Not checked'}</small>${facts ? `<small>${facts}</small>` : ''}${where}</div>
     <div class="set"><button data-set="owned" aria-label="${name}: owned" aria-pressed="${isOwned(n)}">Owned</button><button data-set="mastered" aria-label="${name}: mastered" aria-pressed="${isMastered(n)}">Mastered</button></div></div>`;
 };
@@ -56,7 +58,7 @@ const cell = i => {
 };
 const plain = s => s.toLowerCase().normalize('NFD').replace(/[^a-z0-9]/g, '');
 const draw = () => {
-  const list = ITEMS.filter(counts), won = list.filter(i => isMastered(at(i.name))), level = list.filter(i => at(i.name) === 2);
+  const list = ITEMS, won = list.filter(i => isMastered(at(i.name))), level = list.filter(i => at(i.name) === 2);
   const points = l => l.reduce((n, i) => n + i.points, 0), left = list.length - won.length;
   $('sum').textContent = left ? `${num(left)} left` : 'All mastered';
   patch($('total'), `${meter(won.length, level.length, list.length)}<p><b>${num(won.length)} of ${num(list.length)}</b> mastered.${level.length ? ` Levelling the <b>${level.length}</b> you own but have not mastered gives up to <b>${num(points(level))}</b> mastery points.` : ''}</p>`);
@@ -107,7 +109,7 @@ const top = () => { const y = $('count').getBoundingClientRect().top - $('find')
 const readLink = () => {
   const p = new URLSearchParams(location.hash.slice(1)), text = p.get('import'); if (text === null) return null;
   const items = {}, m = /^1([a-y]+)$/.exec(text); if (!m) return {bad: true};
-  [...m[1]].forEach((c, n) => { const v = c.charCodeAt(0) - 97; [Math.floor(v / 5), v % 5].forEach((x, k) => { const i = ITEMS[n * 2 + k]; if (i && x) items[i.name] = x; }); });
+  [...m[1]].forEach((c, n) => { const v = c.charCodeAt(0) - 97; [Math.floor(v / 5), v % 5].forEach((x, k) => { const [name] = window.MASTERY[n * 2 + k] || []; if (MASTERY.has(name) && x) items[name] = x; }); });
   return {items, incarnon: (p.get('incarnon') || '').split(',').filter(n => INCARNONS.flat().includes(n))};
 };
 const ask = () => {
@@ -132,6 +134,7 @@ addEventListener('storage', e => {
   if (e.key === KEY) { S = parse(e.newValue); hush(); draw(); if (offer) ask(); }
   if (e.key === 'wf-live-now' || e.key === 'wf-baro') nowOpen();
 });
+addEventListener('pageshow', e => { if (e.persisted) window.sync?.fresh(); }); // back from the checklist
 document.addEventListener('visibilitychange', () => { if (!document.hidden) nowOpen(); });
 draw(); ask(); nowOpen();
 })();

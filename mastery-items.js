@@ -1,5 +1,5 @@
 // Every item that gives mastery: [name, group, Mastery Rank needed, mastery points at its top rank]. Made by tools/mastery-items.py.
-// The order must stay: import links count on it.
+// The order must stay, because import links count on it: an item without a group is not on the page and only keeps its place.
 window.MASTERY = [
 ["Ash", "Warframes", 0, 6000],
 ["Ash Prime", "Warframes", 0, 6000],
@@ -24,7 +24,7 @@ window.MASTERY = [
 ["Equinox", "Warframes", 0, 6000],
 ["Equinox Prime", "Warframes", 0, 6000],
 ["Excalibur", "Warframes", 0, 6000],
-["Excalibur Prime", "Warframes", 0, 6000],
+["Excalibur Prime", null, 0, 6000],
 ["Excalibur Umbra", "Warframes", 0, 6000],
 ["Follie", "Warframes", 0, 6000],
 ["Frost", "Warframes", 0, 6000],
@@ -401,7 +401,7 @@ window.MASTERY = [
 ["Kuva Twin Stubbas", "Secondary", 13, 4000],
 ["Laetum", "Secondary", 14, 3000],
 ["Lato", "Secondary", 0, 3000],
-["Lato Prime", "Secondary", 14, 3000],
+["Lato Prime", null, 14, 3000],
 ["Lato Vandal", "Secondary", 7, 3000],
 ["Lex", "Secondary", 3, 3000],
 ["Lex Prime", "Secondary", 8, 3000],
@@ -653,7 +653,7 @@ window.MASTERY = [
 ["Silva & Aegis", "Melee", 0, 3000],
 ["Silva & Aegis Prime", "Melee", 12, 3000],
 ["Skana", "Melee", 0, 3000],
-["Skana Prime", "Melee", 12, 3000],
+["Skana Prime", null, 12, 3000],
 ["Skiajati", "Melee", 11, 3000],
 ["Slaytra", "Melee", 13, 3000],
 ["Spinnerex", "Melee", 12, 3000],
@@ -799,7 +799,7 @@ window.MASTERY = [
 ["Itzal", "Vehicles", 0, 6000],
 ["Odonata", "Vehicles", 0, 6000],
 ["Odonata Prime", "Vehicles", 0, 6000],
-["Plexus", "Vehicles", 0, 6000],
+["Plexus", null, 0, 6000],
 ["Voidrig", "Vehicles", 0, 8000],
 ["Agkuza", "Arch weapons", 3, 3000],
 ["Arbucep", "Arch weapons", 0, 3000],

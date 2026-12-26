@@ -4,6 +4,7 @@
 // Tells the page with a 'live' event. The page then asks window.live for a task's:
 //   note(id)          text under its name
 //   art(id)           picture, as a file name in img/
+//   complete(id)      whether it is done, for a task that nobody ticks
 //   extra(id, owned)  HTML for the panel under it; owned lists the names marked as owned
 (() => {
 const TENNO = 'https://api.tenno.tools/worldstate/pc/', API = 'https://api.warframestat.us/pc/', $ = id => document.getElementById(id);
@@ -118,25 +119,31 @@ const shards = () => {
     return `<div class="pick${n ? '' : ' now'}"><span class="art"><img src="img/shard-${name.toLowerCase()}.webp" alt=""></span><span class="cap">${color}<small>${n ? ahead(n) : 'This week'}</small></span></div>`;
   }).join('')}</div><p>Each hunt gives one shard, with a 20% chance that it is Tauforged. The chance goes up by 20% for each hunt of that color without one.</p></div>`;
 };
+// Warframes show their mark from the Mastery page and lead to it. On the Steel Path a tick is for the Incarnon Genesis, and the weapon's own mark is only shown.
 const circuit = (id, table, kind, owned) => {
   const d = now(id); if (!d) return '';
-  // A Warframe's tick is its mark on the Mastery page. On the Steel Path the tick is for the Incarnon Genesis, and the weapon's own mark is only shown.
   const frames = kind === 'frames', items = window.app.get().items, has = name => frames ? items[name] > 1 : owned.includes(name);
-  const own = name => frames ? `data-item="${esc(name)}" aria-pressed="${hub.isOwned(items[name])}"` : `data-own="${esc(name)}" aria-pressed="${owned.includes(name)}"`;
-  const status = name => { const n = items[name], text = frames ? mark(n) || 'Not checked' : n === 1 ? 'Weapon to get' : mark(n); return text && hub.MASTERY.has(name) ? `<small class="state ${shows(n)}">${text}</small>` : ''; };
   const at = table.findIndex(w => w.length === d.names.length && w.every(name => d.names.includes(name))), every = table.flat();
   const later = at < 0 ? [] : table.slice(1).map((_, i) => table[(at + i + 1) % table.length]);
-  return `<div class="extra"><p>${frames ? 'This week’s choices. Tap the ones you own. The marks are the same as on the <a href="mastery.html">Mastery page</a>.' : 'This week’s choices. Tap the Incarnon Geneses you own. Below each name is the weapon’s mastery.'}</p><div class="picks ${kind}">${d.names.map(name =>
-    `<button class="pick${has(name) ? ' has' : ''}" ${own(name)}><span class="art">${every.includes(name) ? `<img src="img/pick/${slug(name)}.webp" alt="">` : ''}</span><span class="cap">${esc(name)}${status(name)}</span>${(frames ? hub.isOwned(items[name]) : owned.includes(name)) ? '<span class="own" aria-hidden="true">Owned</span>' : ''}</button>`).join('')}</div>
+  const link = (name, look, inside) => frames ? `<a class="${look}${has(name) ? ' has' : ''}" href="mastery.html?item=${encodeURIComponent(name)}">${inside}</a>`
+    : `<button class="${look}${has(name) ? ' has' : ''}" data-own="${esc(name)}" aria-pressed="${has(name)}">${inside}</button>`;
+  const badge = name => frames ? `<span class="own ${shows(items[name]) || 'none'}">${['Not checked', 'To get', 'Owned', 'Mastered', 'Mastered'][items[name] || 0]}</span>` : has(name) ? '<span class="own" aria-hidden="true">Owned</span>' : '';
+  const weapon = name => { const n = items[name], text = n === 1 ? 'Weapon to get' : mark(n); return !frames && text ? `<small class="state ${shows(n)}">${text}</small>` : ''; };
+  return `<div class="extra"><p>${frames ? 'Choose 1 Warframe. The last part comes at tier 10. The marks come from your <a href="mastery.html">Mastery page</a>: tap a Warframe to see or change its mark there.' : 'Choose 2, earned at tiers 5 and 10. Tap the Incarnon Geneses you own. Below each name is the weapon’s mark from your <a href="mastery.html">Mastery page</a>.'}</p><div class="picks ${kind}">${d.names.map(name =>
+    link(name, 'pick', `<span class="art">${every.includes(name) ? `<img src="img/pick/${slug(name)}.webp" alt="">` : ''}</span><span class="cap">${esc(name)}${weapon(name)}</span>${badge(name)}`)).join('')}</div>
     ${later.length ? `<details id="weeks-${id}"><summary data-weeks="${id}">Coming weeks (${every.filter(has).length} of ${every.length} ${frames ? 'owned or mastered' : 'owned'})</summary>${later.map((w, i) =>
-      `<div class="week"><h4>${ahead(i + 1)}, ${day(i + 1)}</h4><div>${w.map(name => `<button class="${has(name) ? 'has' : ''}" ${own(name)}>${esc(name)}</button>`).join('')}</div></div>`).join('')}</details>` : ''}</div>`;
+      `<div class="week"><h4>${ahead(i + 1)}, ${day(i + 1)}</h4><div>${w.map(name => link(name, '', esc(name))).join('')}</div></div>`).join('')}</details>` : ''}</div>`;
 };
 window.live = {
   note(id) {
     const d = now(id); if (!d) return '';
     if (id === 'teshin') return `This week: ${d.item} for ${d.cost} Steel Essence. Also the Riven Cipher`;
+    if (id === 'calendar') return window.calendar.note(d, monday());
+    if (d.names) return `This week: ${d.names.join(', ')}`;
     return d.steps ? `${d.boss}: ${d.steps.join(', ')}` : '';
   },
+  // Whether a task that is worked out from its own panel is done; undefined for tasks that people tick.
+  complete: id => id === 'calendar' && now(id) ? window.calendar.whole(now(id), monday()) : undefined,
   art: id => id === 'archon' && archon() >= 0 ? 'shard-' + ARCHONS[archon()][0].toLowerCase() : '',
   extra: (id, owned) => id === 'archon' ? shards() : id === 'circuit' ? circuit(id, FRAMES, 'frames', owned) : id === 'circuit-sp' ? circuit(id, INCARNONS, 'weapons', owned) : id === 'calendar' ? window.calendar?.panel(now(id), monday()) || '' : ''
 };

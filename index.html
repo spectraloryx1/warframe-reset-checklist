@@ -15,7 +15,7 @@
 <link rel="preload" href="fonts/roboto-latin-400.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/roboto-latin-500.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/roboto-latin-700.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="style.css?v=1">
+<link rel="stylesheet" href="style.css?v=2">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="laurel" viewBox="0 0 40 26"><path fill="currentColor" d="M20 5l7 7-3 1-4-4-4 4-3-1zM20 11l5 5-2 1-3-3-3 3-2-1zM10 5C4 8 2 14 5 20c-1-6 1-11 5-15zM5 3C0 7-1 14 2 19 1 13 2 8 5 3zM6 21c3 4 7 5 12 4-5-1-8-3-10-6zM30 5c6 3 8 9 5 15 1-6-1-11-5-15zM35 3c5 4 6 11 3 16 1-6 0-11-3-16zM34 21c-3 4-7 5-12 4 5-1 8-3 10-6z"/></symbol></svg>
@@ -47,14 +47,14 @@
 </main>
 <div class="bar"><button class="btn" id="hideDone" aria-pressed="false">Hide done</button><button class="btn" id="edit" aria-pressed="false">Edit list</button><button class="btn" id="add" aria-expanded="false">Add task</button></div>
 <div id="toast" role="status" hidden><span></span><button>Undo</button></div>
-<script src="mastery-items.js?v=1"></script>
-<script src="state.js?v=1"></script>
+<script src="mastery-items.js?v=2"></script>
+<script src="state.js?v=3"></script>
 <script>
 {
 const{KEY,BASE,esc,blank,parse,patch,code,isMastered}=window.hub;
 // Art is img/<id>.webp unless listed here. POP pictures are cut-outs that sit on a glow; BIG tasks get a banner.
-const ART={'nw-day':'nightwave','nw-shop':'nightwave'};
-const POP=['nw-day','focus','incursions','firstwin','kdrive','archon','ayatan','clem','clan','helminth','conclave-week','teshin','nw-shop'];
+const ART={'nw-shop':'nightwave'};
+const POP=['focus','incursions','firstwin','kdrive','archon','ayatan','clem','helminth','conclave-week','teshin','nw-shop'];
 const BIG=['sortie','simaris','archon','descendia','calendar'];
 const art=t=>window.live?.art?.(t.id)||(t.list&&!BASE.some(b=>b.id===t.id)?'own-'+([...t.id].reduce((n,c)=>n+c.charCodeAt(0),0)%6+1):ART[t.id]||t.id);
 // Reset clocks: each takes a time in ms and returns [start, end] of the period it falls in.
@@ -71,6 +71,8 @@ const CLOCK={daily:fixed(D,0),weekly:fixed(W,4*D),sortie:eastern(12),conclaveDay
   baro:t=>window.baro?.period()||[0,0]}; // from baro.js. A period that starts at 0 means he is away: he is then shown, but is not a task
 
 const $=id=>document.getElementById(id);
+// Tasks with a panel (live.js) open and close; which ones are open stays on this device.
+const OPEN='wf-open';let open=[];try{const o=JSON.parse(localStorage.getItem(OPEN));if(Array.isArray(o))open=o}catch{}
 let S=blank(),editing=false,undo=null,timer;
 try{S=parse(localStorage.getItem(KEY));localStorage.setItem(KEY+'-test','1');localStorage.removeItem(KEY+'-test')}catch{$('warn').hidden=false}
 const save=()=>{const raw=JSON.stringify(S);try{localStorage.setItem(KEY,raw)}catch{$('warn').hidden=false}window.sync?.saved(raw)};
@@ -79,7 +81,7 @@ const fresh=()=>window.sync?.fresh()??true;
 
 const all=()=>[...BASE.filter(t=>!S.removed.includes(t.id)&&(t.id!=='baro'||window.baro?.period())),...S.custom.map(c=>({note:'',r:c.list,g:'Your tasks',...c}))];
 const isTask=t=>CLOCK[t.r](Date.now())[0]>0;
-const count=t=>{const d=S.done[t.id];return d&&d.p===CLOCK[t.r](Date.now())[0]?Math.min(d.n,t.max):0};
+const count=t=>{const auto=window.live?.complete?.(t.id);if(auto!==undefined)return auto?t.max:0;const d=S.done[t.id];return d&&d.p===CLOCK[t.r](Date.now())[0]?Math.min(d.n,t.max):0};
 const two=n=>String(n).padStart(2,'0');
 const left=ms=>{const s=Math.max(0,Math.ceil(ms/1000)),d=Math.floor(s/86400),h=Math.floor(s/3600)%24,m=Math.floor(s/60)%60;return d?`${d}d ${h}h ${two(m)}m`:`${h}h ${two(m)}m ${two(s%60)}s`};
 const when=t=>new Date(t).toLocaleString([],{weekday:'short',hour:'numeric',minute:'2-digit'});
@@ -89,17 +91,22 @@ $('fMax').innerHTML=[1,2,3,4,5,6,7,8,9,10].map(n=>`<option>${n}</option>`).join(
 const resets=(r,now=Date.now())=>{const[s,e]=CLOCK[r](now);return`${r!=='baro'?'Resets':s?'Leaves':'Arrives'} ${when(e)}, in ${left(e-now)}`};
 const row=t=>{
   const n=count(t),done=n>=t.max,off=S.hidden.includes(t.id),name=esc(t.name),id=esc(t.id);
-  const note=window.live?.note?.(t.id)||t.note,extra=editing?'':window.live?.extra?.(t.id,S.owned)||'';
+  const note=window.live?.note?.(t.id)||t.note,panel=window.live?.extra?.(t.id,S.owned)||'',isOpen=open.includes(t.id)&&!editing;
   const own=t.r!==t.list?`<small data-clock="${t.r}">${resets(t.r)}</small>`:'';
   const pips=t.max>1?`<span class="pips" aria-hidden="true">${Array.from({length:t.max},(_,i)=>`<i class="${i<n?'f':''}"></i>`).join('')}</span>`:'';
   const aria=t.max>1?`aria-label="${name}, ${n} of ${t.max} done"`:`role="checkbox" aria-checked="${done}"`;
-  const cls=[done?'done':n?'part':'',off&&'off',BIG.includes(t.id)&&'big',extra&&'wide',POP.includes(t.id)&&'pop'].filter(Boolean).join(' ');
+  const cls=[done?'done':n?'part':'',off&&'off',BIG.includes(t.id)&&'big',panel&&'wide',isOpen&&panel&&'open',POP.includes(t.id)&&'pop'].filter(Boolean).join(' ');
   const ring='<svg class="ring" viewBox="0 0 44 44"><path d="M16 6C8 9 5 15 5 22s3 13 11 16M28 6c8 3 11 9 11 16s-3 13-11 16M22 3v5M22 36v5"/></svg><svg class="won" viewBox="0 0 40 26"><use href="#laurel"/></svg>';
-  const[open,close,box]=isTask(t)?[`<button class="task" data-tick="${id}" ${aria}>`,'</button>',`<span class="box">${ring}${n&&!done?`<em>${n}</em>`:''}</span>`]:['<div class="task info">','</div>',''];
-  return `<li class="${cls}" data-key="${id}">${open}<span class="pic"${t.id==='archon'?' style="background:url(img/hero-weekly.webp) 50% 45%/cover"':''}><img src="img/${art(t)}.webp" alt=""></span><span class="txt"><span class="nm">${name}</span>${note?`<small>${esc(note)}</small>`:''}${own}${pips}</span>${box}${close}${extra}${editing?`<div class="acts"><button class="btn" data-hide="${id}" aria-label="${off?'Show':'Hide'} ${name}">${off?'Show':'Hide'}</button><button class="btn" data-remove="${id}" aria-label="Remove ${name}">Remove</button></div>`:''}</li>`;
+  const auto=window.live?.complete?.(t.id)!==undefined;
+  const finish=isTask(t)&&!auto?`<button class="btn${done?'':' go'}" data-tick="${id}" aria-pressed="${done}">${done?'Done. Undo':'Mark as done'}</button>`:'';
+  const extra=isOpen&&panel?`<div id="panel-${id}">${panel}<div class="acts end">${finish}<button class="btn" data-shut="${id}">Close</button></div></div>`:'';
+  const chevron='<svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9l7 7 7-7"/></svg>';
+  const[head,close,box]=panel&&!editing?[`<button class="task" data-open="${id}" aria-expanded="${isOpen}">`,'</button>',`<span class="box">${done?'<svg class="won" viewBox="0 0 40 26" role="img" aria-label="Done"><use href="#laurel"/></svg>':''}${chevron}</span>`]
+    :isTask(t)&&!panel?[`<button class="task" data-tick="${id}" ${aria}>`,'</button>',`<span class="box">${ring}${n&&!done?`<em>${n}</em>`:''}</span>`]:['<div class="task info">','</div>',''];
+  return `<li class="${cls}" data-key="${id}">${head}<span class="pic"${t.id==='archon'?' style="background:url(img/hero-weekly.webp) 50% 45%/cover"':''}><img src="img/${art(t)}.webp" alt=""></span><span class="txt"><span class="nm">${name}</span>${note?`<small>${esc(note)}</small>`:''}${own}${pips}</span>${box}${close}${extra}${editing?`<div class="acts"><button class="btn" data-hide="${id}" aria-label="${off?'Show':'Hide'} ${name}">${off?'Show':'Hide'}</button><button class="btn" data-remove="${id}" aria-label="Remove ${name}">Remove</button></div>`:''}</li>`;
 };
 const draw=()=>{
-  const el=document.activeElement,f=el&&el.dataset?['tick','hide','remove','own','item','weeks'].find(k=>el.dataset[k]):null,fid=f&&el.dataset[f],at=f?[...document.querySelectorAll(`#${S.tab} [data-${f}]`)].indexOf(el):-1;
+  const el=document.activeElement,f=el&&el.dataset?['open','tick','hide','remove','own','item','weeks'].find(k=>el.dataset[k]):null,fid=f&&el.dataset[f],at=f?[...document.querySelectorAll(`#${S.tab} [data-${f}]`)].indexOf(el):-1;
   let won=0,total=0;
   const tabNow=S.tab==='fissures'&&$('tab-fissures').hidden?'daily':S.tab; // no feed: fall back to the daily list
   for(const k of['daily','weekly','fissures']){$(k).hidden=tabNow!==k;$('tab-'+k).setAttribute('aria-selected',tabNow===k);$('tab-'+k).tabIndex=tabNow===k?0:-1}
@@ -141,6 +148,13 @@ const change=(msg,fn)=>{if(!fresh())return;const old=JSON.stringify(S);fn();save
 
 document.querySelector('.cols').addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.open||b.dataset.shut){
+    const id=b.dataset.open||b.dataset.shut,card=b.closest('li');open=open.includes(id)?open.filter(x=>x!==id):[...open,id];
+    try{localStorage.setItem(OPEN,JSON.stringify(open))}catch{}
+    draw();
+    if(b.dataset.shut){card.querySelector('[data-open]').focus({preventScroll:true});card.scrollIntoView({block:'nearest'})}
+    return;
+  }
   if(b.dataset.own){const x=b.dataset.own,had=S.owned.includes(x);return change('',()=>{S.owned=had?S.owned.filter(y=>y!==x):[...S.owned,x]})}
   if(b.dataset.item){const x=b.dataset.item,had=b.getAttribute('aria-pressed')==='true';return change('',()=>{S.items[x]=code(!had,isMastered(S.items[x]))})}
   if(b.dataset.cal){const id=b.dataset.cal;change('',()=>window.calendar.tap(S.done,CLOCK.weekly(Date.now())[0],id,+b.dataset.n||1));if(!b.isConnected)document.querySelector(`[data-cal="${id}"]`)?.focus({preventScroll:true});return}
@@ -177,6 +191,7 @@ $('restore').onclick=()=>change('Original tasks restored',()=>{S.removed=[]});
 // How sync.js reads and replaces the list. keep(state) updates what Undo goes back to; without it, Undo is dropped.
 window.app={KEY,blank,parse,get:()=>S,set(s,keep){S=s;if(keep&&undo)undo=JSON.stringify(keep(parse(undo)));else hush();draw()}};
 addEventListener('storage',e=>{if(e.key===KEY){S=parse(e.newValue);hush();draw()}});
+addEventListener('pageshow',e=>{if(e.persisted)fresh()}); // back from the Mastery page
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)tick()});
 
 // A new version of the page reloads it: keep a half-typed task.
@@ -190,10 +205,10 @@ if(hot?.ready)hot.ready(start);else start(hot?.data);
 </script>
 <script src="three-0.159.0.min.js"></script>
 <script src="map.js?v=6"></script>
-<script src="calendar.js?v=3"></script>
-<script src="live.js?v=8"></script>
-<script src="baro.js?v=3"></script>
-<script src="descendia.js?v=1"></script>
+<script src="calendar.js?v=4"></script>
+<script src="live.js?v=9"></script>
+<script src="baro.js?v=4"></script>
+<script src="descendia.js?v=2"></script>
 <script src="sync-config.js?v=3"></script>
 <script src="sync.js?v=4"></script>
 </body>

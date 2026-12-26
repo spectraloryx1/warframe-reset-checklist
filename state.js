@@ -4,8 +4,6 @@
 // Saved ticks use these ids, so never rename one.
 const DAILY=[
 ['sortie','Sortie','Three missions',{r:'sortie'}],
-['tribute','Daily Tribute','Log in and claim the reward'],
-['nw-day','Nightwave daily act',''],
 ['faction','Faction syndicate standing','Up to the daily cap'],
 ['standing','Open world and other standing','Ostron, Solaris, Entrati, Holdfasts, Cavia, Hex, Fornax and the rest'],
 ['simaris','Simaris synthesis target',''],
@@ -35,7 +33,6 @@ const WEEKLY=[
 ['ayatan','Ayatan Treasure Hunt','Maroo',{g:M}],
 ['clem','Help Clem','',{g:M}],
 ['helminth','Helminth Invigorations','',{g:M}],
-['clan','Clan weekly initiatives','',{g:M}],
 ['eximus','Oops! All Eximus!','Fables & Frontiers',{g:M,off:1}],
 ['conclave-week','Conclave weekly challenges','',{g:M,off:1,r:'conclaveWeek'}],
 ['baro','Baro Ki’Teer','Void Trader',{g:V,r:'baro'}],
@@ -78,7 +75,7 @@ const parse=raw=>{
 
 // Mastery marks: items[name] is 1 + 1 if it is owned + 2 if it is mastered. So 1 is still to get, 2 to level, 3 mastered and
 // no longer owned, 4 mastered and owned. An item with no mark has not been checked yet.
-const MASTERY=new Map(window.MASTERY.map(([name,group,mr,points])=>[name,{name,group,mr,points}]));
+const MASTERY=new Map(window.MASTERY.filter(([,group])=>group).map(([name,group,mr,points])=>[name,{name,group,mr,points}]));
 const code=(own,mastered)=>1+(own?1:0)+(mastered?2:0);
 const isOwned=n=>n===2||n===4,isMastered=n=>n>2;
 const mark=n=>['','To get','Owned, not mastered','Mastered','Mastered'][n||0];

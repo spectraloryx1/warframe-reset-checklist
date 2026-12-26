@@ -84,7 +84,9 @@ li{position:relative;flex:1 1 100%;display:flex;flex-direction:column;--card:#2a
 .pick img{width:100%;height:100%;object-fit:contain;padding:8px 6px;min-height:0}.frames .pick img{padding:8px 0 0;object-position:50% 100%}
 .pick .cap{flex:1;display:grid;align-content:center;padding:8px 4px;min-height:44px;font-weight:500}
 .pick .cap small{font-size:14px;font-weight:400;color:#c3b1e6}
-button.pick:hover{border-color:var(--lilac)}
+:is(button,a).pick:hover{border-color:var(--lilac)}
+a.pick{color:inherit;text-decoration:none}.week a{display:flex;align-items:center;color:inherit;text-decoration:none}
+.pick .own.level{background:var(--green)}.pick .own.get,.pick .own.none{background:#0d0325;color:#d9c8ff;box-shadow:inset 0 0 0 1px var(--edge)}
 .pick.has,.pick.now{border-color:var(--gold)}.pick.has .cap,.pick.now .cap{color:var(--gold)}
 .pick .own{position:absolute;top:0;right:0;padding:3px 7px;background:var(--gold);color:#1a083e;font-size:14px;font-weight:700}
 @container(min-width:600px){.weapons .pick{flex-basis:15%}}
@@ -92,7 +94,7 @@ button.pick:hover{border-color:var(--lilac)}
 summary{min-height:44px;display:flex;align-items:center;gap:10px;cursor:pointer;color:var(--lilac);font-weight:500}
 summary::-webkit-details-marker{display:none}summary::before{content:"";width:9px;height:9px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(-45deg);margin:0 3px}details[open] summary::before{transform:rotate(45deg)}
 .week{padding:10px 0;border-top:1px solid var(--edge)}.week h4{margin:0 0 8px;font:500 15px/1.2 Roboto,sans-serif;color:var(--ink)}
-.week div{display:flex;flex-wrap:wrap;gap:8px}.week button{min-height:44px;padding:0 12px;border:1px solid var(--edge);background:#1d0a48;font-size:15px}.week button.has{border-color:var(--gold);color:var(--gold)}.week button.has::before{content:"✓ "}
+.week div{display:flex;flex-wrap:wrap;gap:8px}.week :is(button,a){min-height:44px;padding:0 12px;border:1px solid var(--edge);background:#1d0a48;font-size:15px}.week :is(button,a).has{border-color:var(--gold);color:var(--gold)}.week :is(button,a).has::before{content:"✓ "}
 .info{grid-template-columns:92px minmax(0,1fr)}
 .wares{display:grid;gap:6px}@container(min-width:600px){.wares{grid-template-columns:1fr 1fr}}
 .ware{display:grid;grid-template-columns:56px minmax(0,1fr) auto;gap:12px;align-items:center;min-height:58px;padding:0 10px 0 0;border:1px solid var(--edge);background:#1d0a48;text-align:start;font-size:16px;line-height:1.2;overflow-wrap:anywhere}
@@ -115,6 +117,9 @@ input,select{width:100%;height:48px;padding:0 12px;border:1px solid var(--mute);
 .two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 .empty{font:400 32px/1.2 var(--title);letter-spacing:.02em;color:var(--gold);padding:26px 0;margin:0}
 #restore{margin:18px 14px 0}#warn{margin:14px}
+.box .chev{width:26px;height:26px;stroke:var(--lilac);stroke-width:2.5;transition:transform .2s}[aria-expanded=true] .chev{transform:rotate(180deg)}
+.box:has(.chev){display:flex;align-items:center;justify-content:flex-end;gap:10px;width:auto}.box:has(.chev) .won{width:36px;height:30px}
+.acts.end{padding:12px}.acts.end .btn{flex:1}
 /* 1999 Calendar */
 .chain{list-style:none;margin:0;padding:0;display:grid;gap:14px}
 .chain li{display:grid;gap:10px;padding:0 0 0 14px;border:0;border-left:3px solid var(--edge);background:none}

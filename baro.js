@@ -107,6 +107,7 @@ document.addEventListener('click', e => {
 addEventListener('map-relay', e => {
   const v = now(); if (!v || where(v).relay !== e.detail) return;
   document.getElementById('tab-weekly')?.click();
+  document.querySelector('li[data-key=baro] [data-open][aria-expanded=false]')?.click();
   document.querySelector('li[data-key=baro]')?.scrollIntoView({block: 'start', behavior: 'smooth'});
 });
 let was = null; // his arrival changes the mark even when no new answer comes
